@@ -10,8 +10,9 @@ const read=name=>fs.readFileSync(path.join(__dirname,'../dist/cisa',name),'utf8'
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 const {controls,createReview}=vm.runInNewContext(
   [read('content.js'),read('verification.js'),';({controls,createReview})'].join('\n'), {esc});
+const inventory=controls.find(control=>control.id==='I.A.1');
 const {initial,keys,choices,reasons,finding,decide,assess,decision,render,result} =
-  createReview(controls.find(control=>control.id==='I.A.1'));
+  createReview(inventory);
 
 const clauses = {coverage:'I.A.1', addresses:'I.A.1.a', updates:'I.A.1.b'};
 const primary = ['met','gap','limited'];
@@ -164,7 +165,12 @@ for(const key of keys)for(const code of states){
     for(const option of [...primary,...missing,'absent']){
       const tag=byId(html,id+'-'+option);
       const label=[...html.matchAll(/<label\b[^>]*>([\s\S]*?)<\/label>/g)].find(m=>m[1].includes(tag));
-      assert.ok(label&&label[1].replace(/<[^>]*>/g,'').trim(),id+'-'+option);
+      const caption=option==='absent'
+        ? esc(inventory.checks.find(check=>check.key===k).absent)
+        : choices[option]??reasons[option];
+      assert.ok(caption.trim(),id+'-'+option);
+      const expectedLabel=option==='absent'?caption:'<span>'+caption+'</span>';
+      assert.equal(label?.[1].trim(),tag+expectedLabel,id+'-'+option);
     }
   }
   if(count)assert.ok(html.includes(decision(code)));
