@@ -1,0 +1,504 @@
+'use strict';
+
+// Run after tools/build.cjs and tools/offline.cjs. This uses no browser,
+// network or third-party packages. It checks behavior, not visual layout.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const {createHash} = require('node:crypto');
+const read = file => fs.readFileSync(path.join(__dirname, '..', file));
+const html = read('review/data-security-lab.html').toString().replaceAll('\r\n', '\n');
+const preview = read('review/asset-inventory.html').toString().replaceAll('\r\n', '\n');
+assert.match(preview, /<body data-page="explorer" data-start="I\.A\.1">/);
+assert.equal(preview.replace(' data-start="I.A.1"', ''), html, 'Inventory preview uses the same application');
+const cisaPreview=read('review/cisa-requirements.html').toString().replaceAll('\r\n','\n');
+assert.match(cisaPreview,/<body data-page="explorer" data-start="introduction">/);
+assert.equal(cisaPreview.replace(' data-start="introduction"',''),html,'Introduction uses the same application');
+const blocks = [...html.matchAll(/<(style|script)>([\s\S]*?)<\/\1>/g)];
+assert.deepEqual(blocks.map(m => m[1]), ['style', 'script']);
+for (const [, tag, content] of blocks) {
+  const hash = createHash('sha256').update(content).digest('base64');
+  assert.ok(html.includes(tag + "-src 'sha256-" + hash + "'"), tag + ' blocked by policy');
+}
+const script = blocks[1][2];
+const markup = html.slice(0, html.indexOf('<script>'));
+const agreements = ['vendor','employment','investment','brokerage'];
+const options = {
+  party:['covered','country','foreign','us','unknown'],
+  data:['bulk','government','omic','other','unknown'],
+  authority:['none','exempt','license','pending','unknown'],
+  access:['direct','blocked','encrypted','admin','noncovered','none','unknown'],
+  reason:['na','controls','inherent','unknown']
+};
+for (const [field,values] of Object.entries(options)) {
+  const select = markup.split('<select id="'+field+'"')[1].split('</select>')[0];
+  const choices = [...select.matchAll(/<option value="([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(choices, values, 'Check the available choices for ' + field);
+}
+assert.match(markup, /value="noncovered">Access to non-covered data only/);
+assert.match(markup, /<label for="reason">What prevents access to covered data\?/);
+assert.doesNotMatch(markup, /<script\b|\bsrc="(?!data:)|href="\.\.?\//);
+assert.equal(blocks[0][2], read('dist/style.css').toString().replaceAll('\r\n', '\n'));
+for (const file of ['base.js', 'explorer.js', 'cisa/controls.js', 'cisa/verification.js', 'cisa/content.js']) {
+  assert.ok(script.includes(read('dist/' + file).toString().replaceAll('\r\n', '\n')), 'Stale ' + file);
+}
+
+// Supply only the controls read by the two views and their event handlers.
+function review(start) {
+  const nodes = new Map();
+  function element() {
+    const handlers = {};
+    return {
+      dataset: {}, value: '', children: [], hidden:false, disabled:false,
+      addEventListener(type, cb) { (handlers[type] ??= []).push(cb); },
+      fire(type, target=this) { for (const f of handlers[type] || []) f({target,currentTarget:this}); },
+      add(option) { this.children.push(option); this.lastElementChild = option; },
+      setAttribute() {}, removeAttribute() {}, append() {}, focus() {}, close() {},
+      scrollIntoView() {}, getBoundingClientRect() { return {top:0}; }
+    };
+  }
+  const node = key => {
+    assert.ok(nodes.has(key), 'Missing element ' + key);
+    return nodes.get(key);
+  };
+  for (const [tag,id] of markup.matchAll(/<[^>]*?\bid="([^"]+)"[^>]*>/g)) {
+    assert.ok(!nodes.has('#' + id), 'Duplicate id ' + id);
+    const field = Object.assign(element(), {id,hidden:/\shidden\b/.test(tag),disabled:/\sdisabled\b/.test(tag)});
+    nodes.set('#' + id, field);
+  }
+  for (const sel of ['header','footer','.skip','dialog','.mobile-result','#explorer h1','#cisa h1',
+    'main:not([hidden])','summary']) nodes.set(sel, element());
+  let selected;
+  for (const key of agreements) {
+    nodes.set('input[value="' + key + '"]', {set checked(on) { if (on) selected = {value:key}; }});
+  }
+  function trackMarkup(parent) {
+   Object.defineProperty(parent, 'innerHTML', {
+    set(value) {
+      this.text = value;
+      for (const [,id] of value.matchAll(/\bid="([^"]+)"/g)) {
+        const child=element();
+        nodes.set('#'+id, child);
+        if(id==='control-review')trackMarkup(child);
+      }
+    }
+   });
+  }
+  trackMarkup(node('#explanation'));
+  const doc = Object.assign(element(), {
+    body: Object.assign(element(), {dataset:{page:'explorer',start}}),
+    createElement:element,
+    querySelector:sel => ['#facts input:checked','input:checked'].includes(sel) ? selected : node(sel),
+    querySelectorAll(sel) {
+      return [];
+    }
+  });
+  node('#separate-duties').querySelector = node;
+  const scope = Object.assign(element(), {
+    document:doc, location:{hash:''}, scrollTo() {}, matchMedia:() => ({matches:false}),
+    Option:class { constructor(text, value) { this.text = text; this.value = value; } }
+  });
+  scope.window = scope;
+  vm.runInNewContext(script, scope, {codeGeneration:{strings:false, wasm:false}, timeout:3000});
+  const navigate = hash => {scope.location.hash = hash; scope.fire('hashchange');};
+  function checkIntro(){
+    const page=node('#explanation').text;
+    assert.equal(node('#explorer').hidden,true);
+    assert.equal(node('#cisa').hidden,false);
+    assert.match(page,/<h2>Security verification methodology<\/h2>/);
+    for(const phrase of ['How to gather evidence','What to select','Records confirm it','Insufficient evidence',
+      'Examine','Interview','Test','Satisfied (S)','Other than satisfied (O)','shared screen','walkthrough',
+      'What’s missing?','Supporting records','Proof the control works','does not prescribe a sample size',
+      'NIST SP 800-53A Rev. 5','NIST SP 800-37 Rev. 2','§ 3.2.3.1','§ 3.2.3.5','DOJ guide, IV.D',
+      'Mandatory','Conditional','Optional recommendation','Choice of safeguards','Issue management and risk acceptance',
+      'does not prescribe this form','Risk acceptance cannot waive','local guidance','independent audit',
+      '§ 202.401(c)(2)'])assert.ok(page.includes(phrase),phrase);
+    assert.doesNotMatch(page,/Not required|Choose coverage|What remains unresolved|Test results reviewed|Review incomplete/);
+    assert.match(page,/href="#I\.A\.1"/);
+    assert.doesNotMatch(page,/id="control-review"|data-mode=/);
+    assert.match(node('#catalogue').innerHTML,/href="#introduction" aria-current="true"/);
+  }
+  if(start==='introduction'){
+    checkIntro();
+    navigate('#I.A.1');
+    assert.match(node('#explanation').text,/id="control-review"/);
+    navigate('');
+    checkIntro();
+    navigate('#verification');
+    checkIntro();
+    navigate('#explorer');
+    assert.equal(node('#explorer').hidden,false);
+    navigate('#cisa');
+    checkIntro();
+    node('#query').value='methodology';
+    node('#query').fire('input');
+    assert.match(node('#catalogue').innerHTML,/href="#introduction"/);
+    assert.doesNotMatch(node('#catalogue').innerHTML,/href="#I\.A\.1"/);
+    console.log('Passed direct introduction, CISA entry, legacy link and methodology search.');
+    return;
+  }
+  if(start){
+    const view=()=>node('#control-review').text;
+    const outcome=()=>node('#review-outcome').innerHTML;
+    const el=(name,key='coverage')=>node('#review-'+key+'-'+name);
+    const pick=(name,key='coverage',checked=true)=>el(name,key).onchange({target:{checked}});
+    const finding=(key='coverage')=>el('finding',key).innerHTML;
+    const progress=n=>{
+      assert.equal(node('#review-count').textContent,n+' of 3 reviewed');
+      assert.equal(node('#review-meter').value,n);
+      assert.equal(node('#review-clear').disabled,n===0);
+    };
+    assert.equal(node('#explorer').hidden,true);
+    assert.equal(node('#cisa').hidden,false);
+    assert.match(node('#explanation').text,/Security verification/);
+    assert.match(node('#explanation').text,/href="#introduction"/);
+    assert.match(node('#explanation').text,/interview or statement alone/i);
+    assert.doesNotMatch(node('#explanation').text,/How to gather evidence|NIST SP 800-53A|DOJ guide, IV.D|audit scope|Try an example/i);
+    assert.doesNotMatch(view(),/<select|scenario|example|Verification coverage|What remains unresolved|Sample tested|Full population tested/i);
+    assert.match(view(),/independent deployment records/);
+    assert.match(view(),/0 of 3 reviewed/);
+    assert.doesNotMatch(node('#explanation').text,/data-mode=|Self-managed/);
+    assert.match(node('#explanation').text,/For SaaS services/);
+    assert.match(node('#explanation').text,/tenant and active integrations/);
+    assert.match(node('#explanation').text,/login URL or certificate alone/);
+    for(const text of ['Records confirm it','Confirmed gap','Insufficient evidence'])assert.equal(view().split(text).length,4);
+    assert.equal(view().match(/id="review-\w+-followup" hidden/g).length,3);
+    pick('limited');
+    progress(1);
+    assert.equal(el('followup').hidden,false);
+    assert.equal(el('absence').hidden,true);
+    assert.match(finding(),/Other than satisfied \(O\)/);
+    assert.match(outcome(),/Evidence follow-up needed/);
+    assert.doesNotMatch(outcome(),/Remediation issue draft|Technical testing needed/);
+    pick('records');
+    assert.match(finding(),/Request additional evidence/);
+    assert.match(outcome(),/Additional evidence needed/);
+    pick('testing');
+    assert.match(finding(),/Request technical testing/);
+    assert.equal(el('records').checked,false);
+    assert.equal(el('limited').checked,true);
+    assert.match(outcome(),/Technical testing needed/);
+    assert.doesNotMatch(outcome(),/Remediation issue draft/);
+    pick('met');
+    assert.match(finding(),/Satisfied \(S\)/);
+    assert.equal(el('followup').hidden,true);
+    assert.equal(el('testing').checked,false);
+    assert.doesNotMatch(outcome(),/Technical testing needed/);
+    assert.match(outcome(),/Review in progress/);
+    pick('gap');
+    assert.equal(el('absence').hidden,false);
+    assert.match(finding(),/Open a remediation issue/);
+    pick('absent');
+    assert.match(outcome(),/The asset inventory does not exist/);
+    assert.match(outcome(),/No ticket has been submitted/);
+    pick('absent','coverage',false);
+    assert.doesNotMatch(outcome(),/The asset inventory does not exist/);
+    assert.match(outcome(),/Remediation issue draft/);
+    el('clear').onclick();
+    progress(0);
+    assert.equal(finding(),'');
+    assert.equal(outcome(),'');
+    assert.ok(el('clear').hidden&&el('absence').hidden);
+    pick('limited');
+    pick('testing');
+    pick('limited','addresses');
+    pick('records','addresses');
+    pick('gap','updates');
+    pick('absent','updates');
+    progress(3);
+    assert.match(outcome(),/Remediation required/);
+    assert.match(outcome(),/I\.A\.1\.b/);
+    assert.match(outcome(),/I\.A\.1\.a/);
+    assert.match(outcome(),/technical team/);
+    assert.match(outcome(),/Request current address/);
+    assert.match(outcome(),/Remediation issue draft/);
+    navigate('#I.A.2');
+    assert.doesNotMatch(node('#explanation').text,/data-mode=/);
+    assert.match(view(),/0 of 1 reviewed/);
+    pick('limited','q1');
+    assert.match(finding('q1'),/Request additional evidence/);
+    assert.doesNotMatch(view(),/technical testing|What’s missing/i);
+    navigate('#I.A.1');
+    assert.match(view(),/Remediation required/);
+    assert.match(view(),/value="testing" checked/);
+    assert.match(view(),/value="absent" checked/);
+    node('#review-clear').onclick();
+    progress(0);
+    assert.equal(outcome(),'');
+    for(const key of ['coverage','addresses','updates']){
+      for(const name of ['met','gap','limited','records','testing','absent'])assert.equal(el(name,key).checked,false);
+      for(const name of ['followup','absence','clear'])assert.equal(el(name,key).hidden,true);
+      assert.equal(finding(key),'');
+    }
+    for(const key of ['coverage','addresses','updates'])pick('met',key);
+    progress(3);
+    assert.match(outcome(),/All applicable checks satisfied/);
+    assert.match(outcome(),/residual risk/);
+    assert.doesNotMatch(outcome(),/Remediation issue draft/);
+    navigate('#I.A.2');
+    assert.match(view(),/Request additional evidence/);
+    navigate('#I.A.1.b');
+    assert.match(view(),/All applicable checks satisfied/);
+    navigate('#introduction');
+    checkIntro();
+    navigate('#I.A.1');
+    assert.match(view(),/All applicable checks satisfied/);
+    assert.equal(view().split('value="met" checked').length,4);
+    for(const q of ['risk-based sampling','I.A.1.a','I.A.1.b','records confirm it','insufficient evidence','technical testing']){
+      node('#query').value=q;
+      node('#query').fire('input');
+      assert.match(node('#catalogue').innerHTML,/href="#I\.A\.1"/);
+    }
+    navigate('#explorer');
+    assert.equal(node('#cisa').hidden,true);
+    navigate('');
+    assert.equal(node('#cisa').hidden,false);
+    console.log('Passed direct inventory preview, clause outcomes, clearing, search and independent requirement state.');
+    return;
+  }
+  const expected = ['Restricted','Restricted','Restricted','Restricted','Prohibited','Prohibited',
+    'Exempt','Restricted','Onward limits','Outside scope','Outside scope','Needs review',
+    'Restricted','Restricted','Outside scope','Restricted','Restricted','Needs review'];
+  const sample = node('#sample');
+  const result = () => node('#result').innerHTML;
+  function checkOutcome(outcome, label) {
+    assert.ok(result().includes(' ' + outcome + '</h2>'), label + ' should show ' + outcome);
+    assert.match(result(), /<dl class="assessment"[^>]*>[\s\S]*?<\/dl>/);
+    assert.match(result(), /unverified|not verified/i);
+    assert.doesNotMatch(result(), /undefined|\[object Object\]/);
+    if (outcome === 'Restricted') assert.match(result(), /href="#cisa"/);
+    assert.ok(node('#jump').textContent.includes(outcome), 'Mobile result for '+label);
+  }
+  function setSample(index) {
+    sample.value = String(index);
+    sample.fire('change');
+    assert.equal(sample.value, String(index), 'The sample should retain its original selections');
+    checkOutcome(expected[index], sample.children[index].text);
+  }
+  function change(id,value) {
+    const field = node('#' + id);
+    assert.ok(options[id].includes(value), 'Unknown choice ' + value);
+    assert.ok(!field.disabled, 'Cannot change disabled ' + id);
+    field.value = value;
+    node('#facts').fire('change', field);
+  }
+  function checkReason(reason) {
+    const active = reason !== null;
+    assert.equal(node('#reason-field').hidden, !active);
+    assert.equal(node('#reason').disabled, !active);
+    assert.equal(node('#reason').value, reason ?? 'na');
+  }
+  assert.equal(sample.children.length, expected.length + 1);
+  assert.equal(sample.value, '12');
+  assert.equal(selected.value, 'employment');
+  assert.equal(node('#party').value, 'covered');
+  assert.equal(node('#data').value, 'bulk');
+  assert.equal(node('#access').value, 'noncovered');
+  checkReason('controls');
+  checkOutcome('Restricted','Initial example');
+  expected.forEach((_, i) => setSample(i));
+  setSample(13);
+  assert.equal(node('#access').value, 'encrypted');
+  checkReason(null);
+  setSample(14);
+  assert.equal(node('#data').value, 'other');
+  assert.equal(node('#access-field').hidden, true);
+  checkReason(null);
+  setSample(12);
+  assert.equal(node('#access-field').hidden, false);
+  checkReason('controls');
+  change('access','direct');
+  checkReason(null);
+  change('access','noncovered');
+  checkReason('na');
+  checkOutcome('Needs review', 'Unanswered follow-up');
+  for (const [why,outcome] of [['controls','Restricted'],['inherent','Outside scope'],['unknown','Needs review']]) {
+    change('reason',why);
+    checkReason(why);
+    checkOutcome(outcome, 'Non-covered records only, reason '+why);
+  }
+  change('reason','inherent');
+  change('party','country');
+  checkReason('na');
+  checkOutcome('Needs review','Party change must clear the previous reason');
+  change('party','covered');
+  change('reason','controls');
+  change('authority','pending');
+  checkReason('controls');
+  checkOutcome('Restricted','Pending license cannot remove coverage');
+  change('authority','none');
+  change('data','government');
+  checkReason('na');
+  checkOutcome('Needs review','A different dataset needs a fresh reason');
+  change('data','bulk');
+  change('reason','inherent');
+  change('access','admin');
+  checkReason(null);
+  checkOutcome('Restricted','Admin after inherent exclusion');
+  change('access','noncovered');
+  checkReason('na');
+  checkOutcome('Needs review','No reuse of earlier reason');
+  change('reason','controls');
+  change('data','other');
+  checkOutcome('Outside scope','System has no covered data');
+  assert.equal(node('#access-field').hidden, true);
+  checkReason(null);
+  change('data','bulk');
+  assert.equal(node('#access-field').hidden, false);
+  if (node('#access').value === 'noncovered') checkReason('na');
+  change('access','unknown');
+  checkOutcome('Needs review','Uncertain access');
+  change('access','none');
+  checkOutcome('Outside scope','No role-based access before safeguards');
+  change('access','blocked');
+  checkOutcome('Restricted','Security safeguards block access');
+  change('data','omic');
+  checkOutcome('Prohibited','Safeguards cannot override the special prohibition');
+  change('data','bulk');
+  checkOutcome('Restricted','Return to ordinary covered data');
+  assert.equal(sample.value, 'custom');
+  navigate('#cisa');
+  assert.equal(node('#explorer').hidden, true);
+  assert.equal(node('#cisa').hidden, false);
+  checkIntro();
+  const [first,...ids] = [...node('#catalogue').innerHTML.matchAll(/href="#([^"]+)"/g)].map(m => m[1]);
+  assert.equal(first,'introduction');
+  assert.equal(new Set(ids).size, 21);
+  navigate('#I.A.6');
+  assert.match(node('#explanation').text,/Hardware &amp; software allowlist/);
+  node('#apply-case').onchange({target:{value:'update'}});
+  assert.match(node('#case-meaning').textContent,/version approval/);
+  const mark=(name)=>node('#review-'+name).onchange({target:{checked:true}});
+  mark('q1-met');
+  navigate('#I.A.3');
+  mark('q1-excluded');
+  assert.match(node('#review-q1-finding').innerHTML,/Not applicable/);
+  assert.doesNotMatch(node('#review-q1-finding').innerHTML,/Satisfied \(S\)/);
+  navigate('#I.A.6');
+  assert.match(node('#control-review').text,/value="met" checked/);
+  node('#review-clear').onclick();
+  navigate('#I.A.3');
+  assert.match(node('#control-review').text,/value="excluded" checked/);
+  node('#review-clear').onclick();
+  node('#query').value='allowlist';
+  node('#query').fire('input');
+  assert.match(node('#catalogue').innerHTML,/href="#I\.A\.6"/);
+  const notes=new Set();
+  let total=0;
+  for (const id of ids) {
+    navigate('#' + id);
+    const detail=node('#explanation').text,form=node('#control-review').text;
+    assert.ok(detail.includes(id + ' <span>'),id);
+    assert.doesNotMatch(detail+form,/undefined|data-mode=|Self-managed|id="tasks"|#page=NaN/);
+    assert.equal((detail.match(/class="service-note"/g)||[]).length,1);
+    const note=detail.split('<aside class="service-note"')[1].split('</aside>')[0];
+    assert.match(note,/For SaaS services/);
+    notes.add(note);
+    assert.match(detail,/SA-9 · External services/);
+    assert.match(detail,/CA-2\(3\) · External assessments/);
+    assert.match(detail,/href="#introduction"/);
+    assert.match(detail,/id="control-review"/);
+    if(id.startsWith('202.')){
+      assert.match(detail,/Compliance verification/);
+      assert.ok(detail.includes('section-'+id));
+      assert.doesNotMatch(form,/technical testing|What’s missing/i);
+    }else{
+      assert.match(detail,/Security verification/);
+      assert.match(detail,/Related NIST SP 800-53 Rev. 5/);
+      assert.match(detail,/CISA cites/);
+      assert.match(detail,/NIST (CSF 2.0|Privacy Framework 1.0)/);
+      assert.match(detail,/DOJ § 202.248/);
+      assert.match(detail,/CISA [I.].*p/);
+      if(id.startsWith('II.'))assert.match(detail,/only if your organization uses it/);
+    }
+    const names=[...form.matchAll(/name="review-(\w+)-answer" value="met"/g)].map(m=>m[1]);
+    assert.ok(names.length,id);
+    total+=names.length;
+    for(const key of names){
+      const prefix='#review-'+key;
+      mark(key+'-limited');
+      if(form.includes('id="review-'+key+'-followup"')){
+        assert.equal(node(prefix+'-followup').hidden,false);
+        mark(key+'-testing');
+        assert.match(node(prefix+'-finding').innerHTML,/Request technical testing/);
+      }else assert.match(node(prefix+'-finding').innerHTML,/Request additional evidence/);
+      mark(key+'-gap');
+      assert.match(node('#review-outcome').innerHTML,/Remediation issue draft/);
+      mark(key+'-met');
+      assert.match(node(prefix+'-finding').innerHTML,/Satisfied \(S\)/);
+    }
+    assert.equal(node('#review-count').textContent,names.length+' of '+names.length+' reviewed');
+    assert.match(node('#review-outcome').innerHTML,/satisfied/i);
+    assert.doesNotMatch(node('#review-outcome').innerHTML,/Remediation issue draft|undefined/);
+    node('#review-clear').onclick();
+    assert.equal(node('#review-outcome').innerHTML,'');
+  }
+  assert.equal(notes.size,21);
+  assert.equal(total,53);
+  node('#more-verify').onclick();
+  assert.equal(node('#separate-duties').open, true);
+  navigate('#explorer');
+  assert.equal(node('#explorer').hidden, false);
+  assert.equal(node('#cisa').hidden, true);
+  assert.equal(sample.value, 'custom');
+  assert.equal(node('#access').value, 'blocked');
+  checkOutcome('Restricted', 'After reading CISA guidance');
+  node('#reset').fire('click');
+  assert.equal(sample.value, '12');
+  assert.equal(node('#access').value, 'noncovered');
+  checkReason('controls');
+  checkOutcome('Restricted','Reset to support engineer');
+  console.log('Passed offline package, 18 examples, access follow-ups, navigation, search, 21 distinct SaaS notes and 53 interactive checks.');
+  return scope.offlineDSP;
+}
+
+async function compare() {
+  review('introduction');
+  review('I.A.1');
+  const offline = review();
+  const grid = JSON.parse(script.match(/const results=(\{.*?\});/)[1]);
+  assert.equal(Object.keys(grid).length, 5000);
+  require('../dist/wasm_exec.js');
+  const go = new Go();
+  const {instance} = await WebAssembly.instantiate(read('dist/lab.wasm'), go.importObject);
+  const ready = new EventTarget();
+  globalThis.dispatchEvent = evt => ready.dispatchEvent(evt);
+  const started = new Promise(resolve => ready.addEventListener('dspready', resolve, {once:true}));
+  const timer = setTimeout(() => {throw Error('Wasm startup failed');}, 5000);
+  go.run(instance).catch(err => {throw err;});
+  await started;
+  clearTimeout(timer);
+  function reject(args) {
+    assert.equal(globalThis.screenDSP(...args), 'incomplete', 'Wasm rejected '+args.join('/'));
+    assert.equal(offline(...args), 'incomplete', 'Offline rejected '+args.join('/'));
+  }
+  let valid = 0, stale = 0;
+  for (const a of agreements) for (const p of options.party) for (const d of options.data)
+    for (const h of options.authority) for (const access of options.access) for (const reason of options.reason) {
+      const args = [a,p,d,h,access,reason];
+      const key = args.join('/');
+      if (access !== 'noncovered' && reason !== 'na') {
+        assert.equal(Object.hasOwn(grid,key),false);
+        reject(args);
+        stale++;
+      } else {
+        assert.ok(Object.hasOwn(grid,key), 'Missing decision '+key);
+        assert.equal(offline(...args), globalThis.screenDSP(...args), key);
+        valid++;
+      }
+    }
+  assert.equal(valid, 5000);
+  assert.equal(stale, 9000);
+  const facts = ['employment','covered','bulk','none','noncovered','controls'];
+  reject([]);
+  reject(facts.slice(0, 4));
+  reject(facts.slice(0, 5));
+  reject([...facts,'extra']);
+  reject(['employment/covered',...facts.slice(2)]);
+  reject(['toString']);
+  reject(['__proto__']);
+  for (const i of facts.keys()) reject(facts.with(i,'invalid'));
+  console.log('Matched all 5,000 offline and WebAssembly results. Rejected 9,000 stale answers and invalid or missing inputs.');
+}
+compare().catch(err => {console.error(err); process.exitCode = 1;});

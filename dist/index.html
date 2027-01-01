@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Transaction explorer · Data Security Lab</title>
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script defer src="base.js"></script>
+<script defer src="wasm_exec.js"></script><script defer src="explorer.js"></script>
+</head>
+<body data-page="explorer"><a class="skip" href="#main">Skip to content</a>
+<header></header><noscript>JavaScript is required for this interactive lab. <a href="https://www.justice.gov/nsd/data-security">Read the official guidance.</a></noscript>
+<main id="main" class="wrap"><div class="intro">
+ <div><div class="kicker">EO 14117 <span></span> DOJ Data Security Program</div>
+ <h1>Transaction explorer</h1><p>Explore how the data, the parties and their access affect a transaction.</p></div>
+ <div class="sample"><label for="sample">Try an example</label>
+ <div class="pick icon-pick"><i data-ico="layers"></i><select id="sample" aria-label="Try an example"></select><i data-ico="down"></i></div></div>
+</div>
+<div id="case" class="case"></div>
+<div class="mobile-result" hidden><a href="#result" id="jump"></a></div>
+<div class="layout">
+<section class="card facts" aria-label="Transaction details" id="facts">
+ <div class="row"><h2>Transaction details</h2><button id="reset" class="plain"><i data-ico="reset"></i>Reset</button></div>
+ <fieldset><legend>What’s the arrangement? <button class="hint" data-help="arrangement" aria-label="Explain the four arrangements"><i data-ico="info"></i></button></legend>
+ <div id="agreements"></div></fieldset>
+ <div class="field"><div><label for="party">Who is the other party?</label> <button class="hint" data-help="party" aria-label="Explain covered persons and countries of concern"><i data-ico="info"></i></button></div>
+ <div class="pick"><select id="party">
+ <option value="covered">A covered person</option><option value="country">A country of concern</option><option value="foreign">Other foreign person</option><option value="us">U.S. person who is not designated</option><option value="unknown">Party status is unclear</option>
+ </select><i data-ico="down"></i></div></div>
+ <div class="field"><div><label for="data">What data does the relevant system or process handle?</label> <button class="hint" data-help="data" aria-label="Explain covered data and bulk thresholds"><i data-ico="info"></i></button></div>
+ <div class="pick"><select id="data" aria-describedby="data-note">
+ <option value="bulk">Bulk U.S. sensitive personal data</option><option value="government">Government-related data</option><option value="omic">Bulk human ’omic data or qualifying specimens</option><option value="other">No covered data in this workflow</option><option value="unknown">Data or volume is unclear</option></select><i data-ico="down"></i></div>
+ <p id="data-note" class="guidance">Include covered records even if permissions hide them from the other party.</p>
+ <button class="text-link" data-help="data">View bulk thresholds</button></div>
+ <div class="field" id="access-field">
+ <div><label for="access">What access does the arrangement provide?</label> <button class="hint" data-help="access" aria-label="How to assess access"><i data-ico="info"></i></button></div>
+ <div class="pick"><select id="access" aria-controls="reason-field" aria-describedby="access-note">
+ <option value="direct">Direct access to covered data</option>
+ <option value="blocked">Controls block covered data access</option>
+ <option value="encrypted">Encrypted data without decryption rights</option>
+ <option value="admin">Can change data without reading it</option>
+ <option value="noncovered">Access to non-covered data only</option>
+ <option value="none">No access even without safeguards</option>
+ <option value="unknown">Access is unclear</option>
+ </select><i data-ico="down"></i></div>
+ <p class="guidance" id="access-note"></p>
+ </div>
+ <div class="field follow-up" id="reason-field" hidden>
+ <div><label for="reason">What prevents access to covered data?</label></div>
+ <div class="pick"><select id="reason" aria-describedby="reason-note" disabled>
+ <option value="na" disabled>Choose a reason</option>
+ <option value="controls">Security controls block access</option>
+ <option value="inherent">The work itself gives no access</option>
+ <option value="unknown">I’m not sure</option>
+ </select><i data-ico="down"></i></div>
+ <p class="guidance" id="reason-note"></p>
+ </div>
+ <div class="field"><div><label for="authority">Does an exemption or license apply?</label> <button class="hint" data-help="authority" aria-label="Explain exemptions and licenses"><i data-ico="info"></i></button></div>
+ <div class="pick"><select id="authority">
+ <option value="none">No exemption or license</option><option value="exempt">Confirmed exemption for this activity</option><option value="license">Confirmed DOJ license for this activity</option><option value="pending">License application pending</option><option value="unknown">Needs legal review</option></select><i data-ico="down"></i></div></div>
+ <p class="scope">Assume a U.S. person acting knowingly. Screen one arrangement at a time. <button class="text-link" data-help="access">How does access affect the result?</button></p>
+</section>
+<section id="result" class="card result" tabindex="-1" aria-label="Transaction assessment"><div class="loading" role="status">Loading transaction rules…</div></section>
+</div>
+<section class="card reference">
+ <details id="compare"><summary><i data-ico="list"></i>Compare transaction outcomes<i data-ico="down"></i></summary>
+ <div id="comparison"></div></details>
+ <details id="scope"><summary><i data-ico="book"></i>Scope and assumptions<i data-ico="down"></i></summary>
+ <div class="prose"><p>Screen one arrangement at a time. The U.S. party knows or reasonably should know the relevant facts. For mixed arrangements, assess each activity, party and data flow separately. A restriction can apply even where encryption denies access to readable records.</p>
+ <p>Identify what the relevant system or process handles. A login alone does not establish data access. Check what the work could allow the person to read, copy, release, change or otherwise affect, without relying on CISA safeguards. If the system contains covered records but the person sees only other data, select the covered data type and then “Access to non-covered data only”.</p>
+ <p>Use “No covered data in this workflow” only after checking mixed datasets, government-related data and qualifying specimens. Licensing data can be brokerage even when described as software. Exclude qualifying passive investments before selecting Investment.</p>
+ <p>The tool does not determine identity, ownership, designation, exemption eligibility, license validity or compliance. It assumes current transactions and does not model attempts, evasion, indirect direction, separate downstream dealings or other laws. It does not collect or send your selections.</p>
+ <p><a href="https://www.ecfr.gov/current/title-28/chapter-I/part-202/subpart-C" target="_blank" rel="noopener noreferrer">Read the prohibitions in Subpart C</a></p></div></details>
+</section></main>
+<footer></footer></body></html>
