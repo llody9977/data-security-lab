@@ -6,7 +6,7 @@ const controls = [
     "title": "Asset inventory",
     "summary": "Know which assets support each covered system and which matter most.",
     "meaning": "Check whether the covered system’s assets are documented and prioritized, their IP addresses are recorded where practicable, and the inventory stays current.",
-    "saas": "Match the tenant and active integrations to your register. Review provider records or an assessment for the service and period. Check asset coverage, priorities, IP tracking and limitations, and at least monthly IT inventory updates. A login URL or certificate alone cannot confirm these checks.",
+    "saas": "Match your tenant and active integrations to the inventory. For provider-managed assets, look for records or an assessment covering this service and period. Check priorities, IP tracking where practicable and monthly IT inventory updates. A login URL or certificate alone cannot establish coverage.",
     "nist": [
       "CM-8"
     ],
@@ -60,7 +60,6 @@ const controls = [
     "title": "Accountability",
     "summary": "Identify who leads cybersecurity and governance, risk and compliance (GRC).",
     "meaning": "At the organization level, assign responsibility and accountability for cybersecurity and for governance, risk and compliance (GRC). One individual may hold both roles, or a different person may hold each.",
-    "saas": "Check who in your organization owns cybersecurity and GRC. Use provider contacts to clarify service responsibilities. An external contact list alone cannot establish internal accountability.",
     "nist": [
       "PM-2",
       "PM-29"
@@ -87,7 +86,7 @@ const controls = [
     "title": "Exploited vulnerabilities",
     "summary": "Prioritize critical assets and remediate known exploited vulnerabilities within 45 calendar days.",
     "meaning": "Remediate known exploited vulnerabilities (KEVs) on internet-facing covered systems according to risk, starting with the most critical assets. The limit is 45 calendar days. Apply compensating safeguards if patching is infeasible. Establish a process to check for earlier compromise after patching.",
-    "saas": "Review provider evidence for the exposed parts of the service and check your internet-facing connectors separately. Look for remediation dates, compensating measures where needed and the provider’s process for identifying earlier compromise.",
+    "saas": "Include provider-managed endpoints in the exposure review. Check the provider’s historical KEV and remediation records for the service, as well as records for your own connectors.",
     "nist": [
       "SI-2",
       "SI-4"
@@ -95,13 +94,11 @@ const controls = [
     "checks": [
       {
         "ref": "I.A.3",
-        "title": "Risk and timing",
-        "question": "Were all KEVs on internet-facing covered systems remediated within 45 calendar days, prioritizing the most critical assets first?",
-        "examine": "the affected asset list, criticality ratings and dated remediation records. Check how the team determined and met each deadline.",
+        "title": "Remediation timing",
+        "question": "Were applicable KEVs remediated within 45 calendar days, prioritizing the most critical assets first?",
+        "examine": "dated KEV reports against the software versions exposed during the review period. Include cases already open at the start. Check asset priorities, deadlines and remediation dates. A current scan alone cannot establish past remediation times.",
         "gap": "Address overdue KEVs, prioritize critical assets and correct the cause of missed deadlines.",
-        "records": "Request records linking internet-facing assets and applicable KEVs to their remediation dates and priorities.",
-        "testing": "Ask the technical team to confirm whether the remediated systems are still affected.",
-        "condition": "An internet-facing covered system had an applicable KEV during the review period."
+        "records": "Request historical exposure and KEV records, with the affected assets, priorities, deadlines and remediation dates for any cases."
       },
       {
         "ref": "I.A.3.a",
@@ -117,7 +114,7 @@ const controls = [
         "ref": "I.A.3.b",
         "title": "Prior compromise",
         "question": "Is there a process to check after patching whether an internet-facing covered system was compromised before the KEV was patched?",
-        "examine": "the post-patch investigation procedure and any completed reviews of activity before the patch.",
+        "examine": "the post-patch investigation procedure, even if no KEVs applied during the period. Where patches were applied, review the available investigation records.",
         "gap": "Establish the post-patch review process and address any missed evaluations.",
         "records": "Request the procedure for assessing earlier compromise and any available review results."
       }
@@ -134,7 +131,6 @@ const controls = [
     "title": "Vendor agreements",
     "summary": "Maintain covered system supplier agreements and their IT and cybersecurity terms.",
     "meaning": "Document and maintain all vendor and supplier agreements for covered systems, including contractual IT and cybersecurity requirements. Include applicable third-party network connection agreements.",
-    "saas": "Match active subscriptions and separately contracted integrations to the current service orders, incorporated terms and security addenda. Check the terms for the plan you actually use.",
     "nist": [
       "SA-4",
       "SA-9"
@@ -144,7 +140,7 @@ const controls = [
         "ref": "I.A.4",
         "title": "Agreement coverage",
         "question": "Are all vendor and supplier agreements for the covered system documented and kept current?",
-        "examine": "procurement and connection records alongside the agreement register, renewals and amendments.",
+        "examine": "procurement records, service orders and connection agreements against the agreement register, renewals and amendments.",
         "gap": "Identify missing or outdated agreements and bring the register and supporting records up to date.",
         "records": "Request the supplier list and the current agreements, including applicable network connection agreements."
       },
@@ -169,7 +165,7 @@ const controls = [
     "title": "Network map",
     "summary": "Maintain an accurate network topology for covered systems and interfacing networks.",
     "meaning": "Map the network of each covered system and keep the map accurate. Include interfacing networks to the extent technically feasible so responders can trace connections between assets.",
-    "saas": "Compare tenant sign-in, integration, export and support connections with your network map. For hosted components, review a provider diagram or assessment of the relevant topology and identify any technical limits on mapping connected networks.",
+    "saas": "Compare your tenant’s connections, including sign-in, support and data transfers, with the provider’s description of the hosted network. Identify any gaps between the two maps.",
     "nist": [
       "PL-2"
     ],
@@ -196,7 +192,6 @@ const controls = [
     "title": "Hardware & software allowlist",
     "summary": "Approve new hardware and software before deployment and maintain a risk-informed allowlist.",
     "meaning": "Adopt and implement a policy requiring approval before deploying new hardware or software on covered systems. Maintain a risk-informed allowlist of approved items. CISA removed the proposed requirement for version-specific approvals and allowlists.",
-    "saas": "Compare tenant apps and connectors with your allowlist and dated approvals. For provider-managed hardware and software, request an assessment or records showing how the provider maintains its allowlist and approves new items before deployment.",
     "nist": [
       "CM-3",
       "CM-7(5)"
@@ -232,7 +227,6 @@ const controls = [
     "title": "Incident response",
     "summary": "Maintain response plans for incidents affecting covered systems.",
     "meaning": "Develop and maintain incident response plans that apply to covered systems. CISA recommends reviewing them annually and updating them as appropriate.",
-    "saas": "Check how your plan assigns incident handling between your team and the provider. Compare provider escalation instructions with the arrangements for disabling access, preserving logs and restoring service.",
     "nist": [
       "IR-8"
     ],
@@ -241,7 +235,7 @@ const controls = [
         "ref": "I.A.7",
         "title": "Plan coverage",
         "question": "Does the organization maintain one or more incident response plans that cover the systems in scope?",
-        "examine": "the plans, their scope and revision history against current systems and responsibilities. A missed annual review alone does not establish a gap.",
+        "examine": "the plans and their revision history against current systems, roles and escalation contacts. A missed annual review alone does not establish a gap.",
         "gap": "Create or update the response plans to cover the affected systems and current responsibilities.",
         "records": "Request the applicable response plans and evidence that they reflect current operations."
       }
@@ -258,7 +252,7 @@ const controls = [
     "title": "Multifactor authentication",
     "summary": "Check MFA and password strength wherever MFA is absent.",
     "meaning": "Enforce multifactor authentication (MFA) on covered systems. Where MFA is technically infeasible or not enforced, require sufficiently strong passwords of at least 15 characters.",
-    "saas": "Review single sign-on, local tenant accounts and recovery routes. Ask for evidence of how the provider protects administrator and support sign-ins, including password rules on any route without MFA.",
+    "saas": "Check whether local accounts or support staff can sign in outside your single sign-on policy. Review the provider’s authentication settings or assessment for those routes.",
     "nist": [
       "IA-2",
       "IA-5"
@@ -286,7 +280,7 @@ const controls = [
     "title": "Revoke access promptly",
     "summary": "Remove access when someone leaves or changes roles.",
     "meaning": "Promptly revoke affected individual and shared credentials and access permissions after termination or a role change. CISA gives same-day action and risk-based timing as examples.",
-    "saas": "Compare departure and transfer dates with tenant access history, including local accounts, active sessions and shared credentials. Ask the provider for redacted evidence of support staff access removal.",
+    "saas": "Check whether disabling an account in your identity provider also revokes tenant access. Look for local accounts, active sessions or shared credentials that still work. Review how the provider revokes support access.",
     "nist": [
       "PS-4",
       "PS-5"
@@ -314,7 +308,7 @@ const controls = [
     "title": "Security logs",
     "summary": "Collect and protect logs, retain them centrally and flag logging failures.",
     "meaning": "Keep access and security logs for detection and incident response. Store them securely in a central system for at least 12 months. After a data breach or a violation of these requirements, CISA recommends keeping logs until the U.S. government resolves the matter.",
-    "saas": "Trace tenant and provider administrative events to the central archive. Check who can access the logs, how long the archive retains them and who alerts security staff when critical logs stop arriving or being retained.",
+    "saas": "Check which events your subscription makes available and how long the provider retains them. If the tenant history is shorter than 12 months, verify where the complete logs are archived and who detects gaps.",
     "nist": [
       "AU-5",
       "AU-11"
@@ -369,7 +363,7 @@ const controls = [
     "title": "Deny connections by default",
     "summary": "Permit connections only for explicitly allowed functions.",
     "meaning": "Deny connections to covered systems and their networks by default. Explicitly allow connections for specific functions. CISA recognizes authentication as one way to enforce this rule.",
-    "saas": "Match tenant access settings and connector permissions to allowed functions. Ask for provider evidence that hosted systems and the networks they use deny connections by default.",
+    "saas": "Compare the connections your tenant permits with the network rules the provider enforces. A tenant sign-in restriction alone cannot show how the hosted network handles other connections.",
     "nist": [
       "SC-7(5)"
     ],
@@ -396,7 +390,7 @@ const controls = [
     "title": "Identity & permissions",
     "summary": "Manage user, service and hardware identities and restrict permitted actions.",
     "meaning": "Manage identities and credentials across the organization. Keep the attributes needed to enforce Section II safeguards and restrict each identity to authorized transactions and functions. Section I.B also covers physical access.",
-    "saas": "Match company groups to tenant roles and review service accounts, device identities and integrations. Request evidence of provider support permissions and physical access restrictions at facilities serving the covered system.",
+    "saas": "Compare your identity groups with effective tenant roles and delegated support privileges. For provider-managed facilities, look for evidence of how the provider limits physical access to the covered systems.",
     "nist": [
       "IA-4",
       "AC-3"
@@ -450,7 +444,6 @@ const controls = [
     "title": "Internal data risk assessment",
     "summary": "Assess disclosure, potential harm and the combined effect of Section II safeguards.",
     "meaning": "Assess how the Section II safeguards work together and include a mitigation strategy. CISA recommends annual review and updates as appropriate. The assessment is required. CISA does not require a separate written report under I.C. DOJ recordkeeping duties still apply.",
-    "saas": "Trace tenant and provider access through support tools, exports, backups and restores. Check how the service handles linked datasets and decryption, then include those findings in your own risk assessment.",
     "nist": [
       "RA-3",
       "RA-7"
@@ -468,7 +461,7 @@ const controls = [
         "ref": "I.C",
         "title": "Combined safeguards",
         "question": "Does the assessment evaluate whether and how the combined safeguards prevent covered persons and countries of concern from accessing identifiable, linkable or unencrypted data, or data decryptable with commonly available technology?",
-        "examine": "data flows, residual access paths and the results of evaluating the implemented safeguards together.",
+        "examine": "data flows, remaining access through support tools, exports or restores, and the results of evaluating the safeguards together.",
         "gap": "Evaluate the combined safeguards across the missing access paths and address any exposures.",
         "records": "Request a walkthrough of the combined safeguards and available results for relevant access paths.",
         "testing": "Ask the technical team to verify the combined restrictions using synthetic data on the unresolved paths."
@@ -494,7 +487,7 @@ const controls = [
     "title": "Data minimization & masking",
     "summary": "Reduce collection, limit linkability and prevent identification before access.",
     "meaning": "When relying on minimization and masking, reduce the need to collect covered data and obscure it before access. Apply the retention policy, identity protections and Section I safeguards below. Aggregated data also has a minimum record count.",
-    "saas": "Trace what the provider can see before masking and in stored copies, support tools and exports. Compare tenant retention settings with provider deletion records and evidence that the safeguards apply before access.",
+    "saas": "Check whether masking happens before data reaches provider personnel who are covered persons. Look for unmasked copies in support tools, exports and backups, and check how provider retention settings affect deletion.",
     "nist": [
       "SI-12",
       "SI-19"
@@ -558,7 +551,7 @@ const controls = [
     "title": "Encryption & key management",
     "summary": "Protect stored and transmitted data and restrict key storage and access.",
     "meaning": "When relying on encryption, protect every type of covered data in transit and storage. CISA requires confidentiality and integrity. U.S. government-approved methods meet its standard, and other methods may also qualify. Where TLS is used, version 1.2 or later is required.",
-    "saas": "Compare tenant settings with provider evidence for transfers, storage, replicas, backups and key locations. Check key permissions and who can obtain readable data through support or recovery, even with customer-managed keys.",
+    "saas": "Check where the provider stores keys and recovery copies, and who can use them. Even with customer-managed keys, verify whether support or recovery workflows can expose readable data.",
     "nist": [
       "SC-12",
       "SC-13"
@@ -627,7 +620,6 @@ const controls = [
     "title": "Privacy-enhancing technologies",
     "summary": "Prevent disclosure and reconstruction of covered data during privacy-preserving processing.",
     "meaning": "When using privacy-enhancing technologies, prevent participating covered persons from seeing covered data or learning enough to reconstruct it. Differential privacy is one possible technique. Treat the processing systems as covered systems.",
-    "saas": "Check what the tenant can export and what provider personnel can see during processing. Review evidence about raw inputs, intermediate results, support tools and the combined effect of repeated outputs.",
     "nist": [
       "SI-19",
       "SI-19(6)"
@@ -637,7 +629,7 @@ const controls = [
         "ref": "II.C.1",
         "title": "Disclosure and reconstruction",
         "question": "Does the technique prevent participating covered persons from seeing covered data or receiving information reasonably likely to enable reconstruction, including by linking other datasets?",
-        "examine": "the processing design, participant roles, output restrictions and evidence of reconstruction risk.",
+        "examine": "the processing design, participant roles, output restrictions and whether repeated outputs or linked datasets could reveal covered data.",
         "gap": "Restrict affected processing or releases and correct any exposure through roles, intermediate results or outputs.",
         "records": "Request the assessment of what participants can learn from processing and linked results.",
         "testing": "Ask the technical team to review outputs and intermediate results for disclosure using approved synthetic data."
@@ -663,7 +655,7 @@ const controls = [
     "title": "Deny access to covered data",
     "summary": "Use identity and access controls to deny covered parties access to covered data.",
     "meaning": "When relying on access denial, configure identity and access controls across all covered systems so covered persons and countries of concern have no authorized access to covered data. A person may be able to sign in without permission to read the underlying records.",
-    "saas": "Compare tenant roles and integration permissions with provider support, delegated administrator and recovery privileges. Request service-specific evidence that access restrictions also apply to APIs, exports and restores.",
+    "saas": "Check whether provider support staff can assume a tenant role, export records through an API or restore a backup outside the usual access restrictions. Verify that covered persons cannot obtain authorized access through those routes.",
     "nist": [
       "AC-3",
       "AC-6"
@@ -691,7 +683,6 @@ const controls = [
     "title": "Due diligence & certification",
     "summary": "Verify data flows, parties and vendors. Certify the program and security policies annually.",
     "meaning": "U.S. persons engaging in restricted transactions must operate a data compliance program. The program requirements took effect on October 6, 2025.",
-    "saas": "Match the contracting entity, subprocessors with relevant access, data volumes, uses and transfer routes to the service agreement and actual configuration. Obtain provider records to resolve discrepancies. Your organization retains its certification duties.",
     "checks": [
       {
         "ref": "§ 202.1001(a), (b)(1)",
@@ -706,7 +697,7 @@ const controls = [
         "title": "Vendor identity",
         "condition": "The restricted transaction involves a vendor.",
         "question": "Do risk-based procedures verify the identity of each vendor involved?",
-        "examine": "identity checks against the contracting entity and relevant business records.",
+        "examine": "identity checks for each vendor against the agreement, actual data flows and relevant business records.",
         "gap": "Verify the vendor’s identity and address the missing procedure.",
         "records": "Request vendor checks and the records used to confirm identity."
       },
@@ -735,7 +726,6 @@ const controls = [
     "title": "Independent audit",
     "summary": "Check the auditor, annual coverage, audit report and retention.",
     "meaning": "A U.S. person engaging in restricted transactions on or after October 6, 2025 must arrange a qualifying audit for each applicable calendar year. This review cannot substitute for that audit.",
-    "saas": "Use the provider’s assessment for the controls and periods it covers. An existing audit counts only if it expressly and sufficiently addresses your organization’s applicable DOJ audit requirements. A provider certificate alone cannot establish that.",
     "checks": [
       {
         "ref": "§ 202.1002(a)–(d)",
@@ -749,7 +739,7 @@ const controls = [
         "ref": "§ 202.1002(e)",
         "title": "Audit scope",
         "question": "Did the audit use a reliable methodology covering the restricted transactions, compliance program and its implementation, required records and security requirements?",
-        "examine": "the audit plan, procedures, scope exclusions and supporting work.",
+        "examine": "the audit plan, procedures, scope exclusions and supporting work. Check that any existing audit relied on expressly and sufficiently covers the applicable DOJ requirements.",
         "gap": "Have the auditor address omitted areas or unreliable procedures.",
         "records": "Request the audit scope and evidence of the procedures performed."
       },
@@ -769,13 +759,12 @@ const controls = [
     "title": "Transaction records",
     "summary": "Keep auditable transaction records and annually certify due diligence records.",
     "meaning": "Unless otherwise provided, U.S. persons must retain a complete and accurate record of each transaction subject to Part 202 for examination for at least 10 years after the transaction. Restricted transactions carry additional duties.",
-    "saas": "Check how your organization retrieves the required transaction evidence after a provider’s usual retention period or contract termination. The separate 12-month security log minimum in I.B.3 does not shorten the transaction record period.",
     "checks": [
       {
         "ref": "§ 202.1101(a)",
         "title": "Availability and retention",
         "question": "Are complete and accurate records available for examination for the required period?",
-        "examine": "the transaction date, retention settings, retrieval evidence and any applicable exception to the 10-year rule.",
+        "examine": "the transaction date, retention settings, retrieval evidence and any applicable exception to the 10-year rule. Check that required records remain available after a contract ends.",
         "gap": "Preserve available records, identify loss and restore required availability and retention.",
         "records": "Request the retention schedule and evidence of record retrieval."
       },
@@ -804,8 +793,7 @@ const controls = [
     "id": "202.1103",
     "title": "Annual cloud reporting",
     "summary": "Check whether a restricted cloud transaction triggers an annual U.S. filing.",
-    "meaning": "From October 6, 2025, this duty applies when a U.S. person is engaged in a restricted transaction involving cloud computing and a country of concern or covered person owns at least 25% of that U.S. person’s equity, directly or indirectly. Federal law may prohibit filing.",
-    "saas": "Check the service agreement and covered data flow to determine whether the transaction involves cloud computing. Check the ownership of the U.S. person engaging in the transaction. The provider’s ownership alone does not establish the subscriber’s reporting duty.",
+    "meaning": "From October 6, 2025, a U.S. person engaged in a restricted transaction involving cloud-computing services must report if a country of concern or covered person owns at least 25% of that U.S. person’s equity, directly or indirectly, unless federal law prohibits filing. Check ownership of the U.S. person whose reporting duty you are assessing. The provider’s ownership alone cannot establish a subscriber’s duty.",
     "checks": [
       {
         "ref": "§ 202.1103(a)–(c)",

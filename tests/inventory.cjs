@@ -186,16 +186,18 @@ const models=controls.map(createReview);
 const saved=models.map(model=>model.initial());
 let total=0,conditional=0,recordsOnly=0;
 for(const [i,control] of controls.entries()){
-  const model=models[i], review=saved[i], form=model.render(review);
-  assert.ok(control.saas.trim(),control.id);
+  const model=models[i], review=saved[i];
+  if(control.id==='I.A.3')review.exposure='yes';
+  const form=model.render(review);
+  if('saas' in control)assert.ok(control.saas.trim(),control.id);
   assert.equal(model.keys.length,control.checks.length,control.id);
   assert.equal(model.assess(review).count,0,control.id);
   assert.doesNotMatch(form,/data-mode=|undefined|\[object Object\]/);
-  const complete={}, mixed={};
+  const complete={...review}, mixed={...review};
   for(const [index,item] of control.checks.entries()){
     const key=model.keys[index], id='review-'+key;
     const row=form.split(`aria-labelledby="${id}-question">`)[1].split('</section>')[0];
-    const options=item.condition?[...primary,'excluded']:primary;
+    const options=item.ref==='I.A.3'?[...primary,'noCases']:item.condition?[...primary,'excluded']:primary;
     group(row,id+'-answer',options,'pending');
     assert.ok(row.includes(esc(item.question))&&row.includes(esc(item.examine)),item.ref);
     assert.equal(row.includes('Does not apply'),Boolean(item.condition));
@@ -224,7 +226,7 @@ for(const [i,control] of controls.entries()){
       assert.doesNotMatch(row,/inv-followup|technical test|Proof the control works/i);
       assert.equal(model.finding('testing',key).code,'records');
     }
-    const followUp=model.result({...model.initial(),[key]:follow});
+    const followUp=model.result({...review,[key]:follow});
     assert.ok(followUp.includes(esc(item[follow])),item.ref);
     assert.doesNotMatch(followUp,/Remediation issue draft/);
     mixed[key]=index%2?follow:'gap';
@@ -246,6 +248,23 @@ for(const [i,control] of controls.entries()){
   }
 }
 assert.ok(conditional&&recordsOnly&&total>recordsOnly);
+// A current scan and a period with no applicable KEVs support different conclusions.
+const kev=models[controls.findIndex(c=>c.id==='I.A.3')];
+const history={exposure:'yes',q1:'noCases',q2:'gap',q3:'pending'};
+assert.equal(kev.decide('pending','noCases','q1'),'noCases');
+assert.equal(kev.decide('pending','noCases','q2'),'pending');
+assert.equal(kev.finding('excluded','q1').code,'pending');
+assert.equal(kev.assess(history).code,'pending');
+assert.deepEqual([...kev.assess(history).excluded],['q2']);
+assert.equal(kev.assess({...history,q3:'met'}).code,'noCases');
+assert.equal(kev.assess({...history,q3:'gap'}).code,'gap');
+assert.equal(kev.assess({...history,q3:'records'}).code,'records');
+assert.match(kev.result(history),/45-day deadline could not be tested/);
+assert.doesNotMatch(kev.result(history),/Remediation issue draft|All applicable checks satisfied/);
+assert.equal(kev.assess({...history,exposure:'unknown'}).code,'records');
+assert.equal(kev.assess({...history,exposure:'no'}).excluded.length,3);
+assert.equal(kev.assess({...history,exposure:''}).count,0);
+assert.equal(kev.assess({...history,q1:'records',q2:'excluded',q3:'met'}).code,'records');
 // Resetting one entry cannot reset another, even when both use the same key.
 for(const [i,model] of models.entries()){
   assert.equal(model.assess(saved[i]).code,'gap');

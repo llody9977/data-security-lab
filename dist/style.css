@@ -161,6 +161,9 @@ dialog{background:white;padding:0;width:min(620px,93%);max-height:86dvh;color:va
 .inv-progress span,.inv-progress button{white-space:nowrap;flex-shrink:0}
 .inv-progress button{font-size:.85rem;padding:4px 0}
 .inv-progress button:disabled{color:#637b93;text-decoration:none}
+.inv-scope{margin:6px 0 18px}
+.inv-scope legend{font-size:1rem;font-weight:700;line-height:1.45;color:var(--ink)}
+.inv-decision+.inv-check,.inv-decision+#review-outcome{margin-top:16px}
 .inv-check{border-top:1px solid var(--border);padding:18px 0}
 .inv-row{display:flex;align-items:baseline;gap:9px}
 .inv-ref{font-size:.79rem;font-weight:700;color:#164c9e;padding:3px 7px;background:#e9f1ff;border-radius:6px;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -171,7 +174,7 @@ dialog{background:white;padding:0;width:min(620px,93%);max-height:86dvh;color:va
 .inv-options{display:grid;grid-template-columns:1fr .94fr 1.12fr;gap:8px}
 .inv-options.inv-conditional{grid-template-columns:repeat(2,minmax(0,1fr))}
 .reader .reader-main .inv-condition{margin:7px 0;color:#744808;font-size:.89rem;line-height:1.42}
-.inv-decision-excluded{background:#eef2f8;color:#405573}
+.inv-decision-excluded,.inv-decision-noCases{background:#eef2f8;color:#405573}
 .inv-option,.inv-absence{display:flex;align-items:center;gap:8px;cursor:pointer;color:#304a69;line-height:1.35;font-size:.89rem}
 .inv-option{min-width:0;min-height:44px;background:#fff;padding:9px 11px;border:1px solid #cbd8e7;border-radius:9px;font-weight:600}
 .inv-option:hover{background:#f4f8ff;border-color:#93aece}
