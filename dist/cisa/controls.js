@@ -22,14 +22,8 @@ const nistPages={"PM-2":231,"PM-29":246,"SI-2":360,"SI-4":363,"SA-4":279,"SA-9":
 function nistLink(id,label=id){
  return link('https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-53r5.pdf#page='+nistPages[id],label);
 }
-help.saas=['When does SaaS come into scope?',`<p><strong>Software as a service (SaaS)</strong> means you use an application run by a provider. Start with the transaction, then map the systems. A subscription alone cannot tell you the outcome.</p>
-<h3>1. Who could reach which data?</h3><p>A paid service can be a vendor agreement. Check the contracting party, supporting parties, potential access before safeguards, data types and volumes, and applicable exemptions. If a covered provider could access bulk U.S. financial data, assess the restricted path. Brokerage or bulk ’omic data can change the answer.</p>
-<h3>2. Which systems are covered?</h3><p>Look at systems that interact with covered data for a restricted transaction, even in encrypted form. A service supplied by a U.S. company can support another restricted arrangement. For example, consider the customer’s separate grant of access to a covered employee.</p>
-<p>A workstation that only views individual non-government records and does not ordinarily interact with bulk data may fall outside on its own. A single qualifying government-related record can change that analysis. This exception does not exclude a backend processing bulk records.</p>
-<h3>3. What can you verify?</h3><p>Identify controls the customer operates and controls the provider operates. Obtain evidence specific to the service, period and relevant systems. If the evidence leaves a material gap, resolve it before proceeding. A subscription or vendor assurance statement does not remove the U.S. party’s obligations.</p>
-<p>${clause(258)} · ${clause(230)} · ${clause(401)} · ${link(cisaPdf+'#page=2','CISA p. 2')}</p><p><a href="${window.offlineDSP?'#explorer':'../'}">Open transaction explorer</a></p>`];
 const cases={
- subscription:['Hosted app','Confirm the hosted system is covered. Ask the provider to show how it approves new components and maintains its permitted list. Check your own tenant apps and integrations separately.'],
+ subscription:['Hosted app','Compare tenant apps and integrations with your approved list. For hosted components, check provider records of approvals before deployment. The U.S. person remains responsible for maintaining the allowlist.'],
  connector:['New connector','A new connector will run on your covered server. Review its permissions and destinations, record approval and add it to the permitted list before deployment.'],
  update:['Routine update','CISA removed the proposed requirement to approve specific versions. A routine update does not automatically need separate version approval under I.A.6. Check for new software components and apply your own change policy.'],
  unrelated:['Unrelated tool','A staff lunch planner is separate from every covered system and supports no restricted transaction. This provision alone does not put the planner on a CISA allowlist. Check other company policies.']
@@ -38,8 +32,9 @@ const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&g
 const openGroups=new Set(current===introduction?[]:[groupOf(current)[1]]);
 function match(c,q){
  if(c===introduction)return introText.includes(q);
- const terms=c.id==='I.A.1'?'manual risk-based sampling verification coverage automation omissions walkthrough attestation records confirm it':'';
- return JSON.stringify([c,groupOf(c)[0],terms,'SaaS',answers,c.checks.some(k=>k.testing)?'technical testing':'']).toLowerCase().includes(q);
+ const terms=c.id==='I.A.1'?'manual risk-based sampling verification coverage automation omissions walkthrough attestation records confirm it':
+  c.id==='I.A.3'?'KEV history No KEV cases in period internet exposure 45-day deadline':'';
+ return JSON.stringify([c,groupOf(c)[0],terms,answers,c.checks.some(k=>k.testing)?'technical testing':'']).toLowerCase().includes(q);
 }
 function menu(){
  const q=$('#query').value.toLowerCase().trim();
@@ -73,7 +68,8 @@ const applicability=[
  ['Choice of safeguards','CISA Section II permits a combination of safeguards. Assess their combined effectiveness. An unused option alone does not indicate a gap.'],
  ['Optional recommendation','Check for other obligations. If the measure is genuinely optional, review the risk and document the decision to improve the control or accept the risk.']
 ];
-const introText=JSON.stringify([methods,responses,applicability,'Introduction Security verification methodology DOJ NIST SP 800-53A SP 800-37 verification coverage technical testing walkthrough risk-based sampling risk acceptance issue management does not exist pending full population']).toLowerCase();
+const saasScope='When does a SaaS arrangement fall in scope?';
+const introText=JSON.stringify([methods,responses,applicability,saasScope,'software as a service provider evidence Introduction Security verification methodology CISA DOJ NIST SP 800-53A Rev. 5 § 3.2.4 organization-specific controls SP 800-37 verification coverage technical testing walkthrough risk-based sampling risk acceptance issue management does not exist pending full population']).toLowerCase();
 function introductionPanel(){
  const nist='https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-53Ar5.pdf#page=';
  const rmf='https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-37r2.pdf';
@@ -82,12 +78,13 @@ function introductionPanel(){
  return `<article class="card reader methodology">
   <div class="reader-top"><div class="eyebrow">Introduction</div>
    <h2>Security verification methodology</h2>
-   <p><strong>What does the evidence show?</strong> Answer this for each applicable check. The form shows the finding and the next action.</p>
+   <p><strong>CISA’s security requirements define what to verify.</strong> This lab adapts the assessment methods and findings from <strong>NIST SP 800-53A Rev. 5</strong>. Neither DOJ nor CISA requires this particular methodology.</p>
+   <p class="small">${link(nist+'40','§ 3.2.4')} explains how to develop assessment procedures for organization-specific controls outside SP 800-53. The lab tailors its questions and suggested evidence to each applicable requirement.</p>
    <div class="refline"><a href="#I.A.1">Go to I.A.1 · Asset inventory</a></div>
   </div>
   <div class="reader-main">
    <h3>How to gather evidence</h3>
-   <p><strong>NIST SP 800-53A Rev. 5</strong> describes three assessment methods. Choose the methods needed for the check. Start with examination. The related DOJ duties use the same review format for compliance evidence.</p>
+   <p>Choose the NIST methods that will give you enough evidence for each check. This lab suggests starting with examination. The same review format also covers selected DOJ duties.</p>
    <dl>${rows(methods)}</dl>
    <p class="method-tip"><strong>During a walkthrough</strong>, listening to an explanation is an interview. Inspecting entries or update history on a shared screen is examination. Reviewing a test report also counts as examination.</p>
    <h3>What to select</h3>
@@ -96,12 +93,18 @@ function introductionPanel(){
    <p>For a record or policy check, missing evidence prompts a request for records. If a technical check is possible, the form asks <strong>What’s missing?</strong> Choose <strong>${followUps.records}</strong> to request missing documentation. Choose <strong>${followUps.testing}</strong> to request a technical check when existing records cannot establish effectiveness.</p>
    <a class="cta" href="#I.A.1">Open I.A.1 · Asset inventory</a>
    <h3>What DOJ expects</h3>
-   <p>${clause(401,'28 CFR § 202.401')} requires compliance with applicable security requirements for restricted transactions. DOJ’s ${link(dojGuide+'17','Compliance Guide')} recommends regular testing and remediation. The ${clause(1002,'independent audit')} is a separate obligation.</p>
-   <p>DOJ does not prescribe this form or a NIST rating scale. The answer labels, division of work and follow-up actions are local guidance.</p>
-   <details><summary>Coverage, sampling and SaaS${icon('down')}</summary>
+   <p>${clause(401,'28 CFR § 202.401')} requires compliance with applicable security requirements for restricted transactions. DOJ’s ${link(dojGuide+'17','Compliance Guide')} recommends regular testing and remediation.</p>
+   <p>The separate independent audit must use a reliable methodology under ${clause(1002,'§ 202.1002(e)(5)')}. DOJ does not prescribe this form or a NIST rating scale. The answer labels, division of work and follow-up actions are local guidance.</p>
+   <details><summary>${saasScope}${icon('down')}</summary>
+    <p><strong>Check the arrangement.</strong> A paid software as a service (SaaS) subscription can be a vendor agreement. Assess the subscription separately from any employment or support arrangement. Identify the parties, the data and who could access it without security safeguards. Check exemptions and licenses in the <a href="${window.offlineDSP?'#explorer':'../'}">transaction explorer</a>.</p>
+    <p><strong>Identify covered systems.</strong> If a transaction is restricted, identify which systems interact with covered data as part of that transaction, even when the data is encrypted. A hosted application can be in scope through a separate employment agreement even if the subscription itself is unrestricted.</p>
+    <p><strong>Check who operates each safeguard.</strong> Review your tenant settings alongside provider records or assessments for the relevant service and period. Check limitations, exceptions and subsequent changes. A SaaS note appears where the provider changes what evidence to review.</p>
+    <div class="refline">${clause(201,'§ 202.201 · Access')} · ${clause(210,'§ 202.210 · Covered transactions')} · ${clause(258,'§ 202.258 · Vendor agreements')} · ${link(cisaPdf+'#page=2','CISA · Covered systems')}</div>
+   </details>
+   <details><summary>Coverage and sampling${icon('down')}</summary>
     <p>CISA I.A.1 covers all assets of the covered system. It does not prescribe a sample size or require manual testing of every asset. Reconcile complete records where practical. Review representative and higher-risk items in detail. Investigate exceptions and expand the review when needed.</p>
     <p>Record the method, system, dates, evidence, scope, sample rationale, exceptions and limitations in your review record. Check whether earlier reports still apply after changes.</p>
-    <p>For a SaaS service, identify which controls you operate and which the provider manages. Review tenant evidence alongside relevant provider records or an external assessment. Check the service, review period, testing, exceptions and changes since the report. A generic certificate or login URL alone cannot establish inventory coverage.</p>
+    <p>For <a href="#I.A.3">I.A.3</a>, internet exposure determines scope. Where records show no applicable KEVs during the review period, the lab records <strong>No cases to verify</strong> for the timing check. This gives no finding on the 45-day deadline. Still check the process under I.A.3.b.</p>
    </details>
    <details><summary>Mandatory and optional measures${icon('down')}</summary>
     <dl>${rows(applicability)}</dl>
@@ -117,8 +120,8 @@ function introductionPanel(){
     <div class="refline">${clause(401,'28 CFR § 202.401(a), (c)(2)')} · ${clause(1002,'§ 202.1002')} · ${link(dojGuide+'17','DOJ guide, IV.D, p. 17')} · ${link(dojGuide+'15','DOJ audit guidance, p. 15')} · ${link('https://www.govinfo.gov/content/pkg/FR-2025-01-08/html/2024-31486.htm','DOJ final rule, 90 FR 1697')} · ${link(cisaPdf+'#page=3','CISA I.A.1')} · ${link(cisaPdf+'#page=5','CISA Section II')}</div>
     <p><strong>NIST SP 800-53 Rev. 5.</strong> The SaaS notes draw on provider oversight and reuse of qualifying external assessments. The links on each requirement are related guidance. NIST references do not add DOJ or CISA obligations.</p>
     <div class="refline">${nistLink('SA-9','SA-9 · External services')} · ${nistLink('CA-2(3)','CA-2(3) · External assessments')}</div>
-    <p><strong>NIST SP 800-53A Rev. 5.</strong> The review applies NIST methods and findings to CISA requirements and selected DOJ duties. CM-08 informs the inventory checks. NIST describes depth and coverage as basic, focused or comprehensive. These describe assessment effort, separate from the finding.</p>
-    <div class="refline">${link(nist+'22','§ 2.4.2 · Methods')} · ${link(nist+'36','§ 3.2.3.1 · Choosing methods')} · ${link(nist+'38','§ 3.2.3.5 · Reusing results')} · ${link(nist+'42','§ 3.3 · Findings')} · ${link(nist+'213','CM-08 · Inventory')} · ${link(nist+'725','Appendix C · Coverage')}</div>
+    <p><strong>NIST SP 800-53A Rev. 5.</strong> Section 3.2.4 directs assessors to use Chapter 2 when developing procedures for controls outside SP 800-53. CM-08 informs the inventory checks. NIST describes depth and coverage as basic, focused or comprehensive. These describe assessment effort, separate from the finding.</p>
+    <div class="refline">${link(nist+'22','§ 2.4.2 · Methods')} · ${link(nist+'36','§ 3.2.3.1 · Choosing methods')} · ${link(nist+'38','§ 3.2.3.5 · Reusing results')} · ${link(nist+'40','§ 3.2.4 · Organization-specific controls')} · ${link(nist+'42','§ 3.3 · Findings')} · ${link(nist+'213','CM-08 · Inventory')} · ${link(nist+'725','Appendix C · Coverage')}</div>
     <p><strong>NIST SP 800-37 Rev. 2.</strong> The issue and risk guidance draws on remediation, action planning and risk response. The draft and follow-up process are local implementation choices.</p>
     <div class="refline">${link(rmf+'#page=85','Tasks A-5 and A-6 · Corrective action')} · ${link(rmf+'#page=91','Task R-3 · Risk response')}</div>
    </details>
@@ -137,6 +140,7 @@ function referenceNotes(c){
  const id=c.id;
  if(!isDOJ(c))refs.push(clause(248,'DOJ § 202.248'),clause(401,'DOJ § 202.401(a)'));
  if(id==='I.A.1')refs.push(link(cisaPdf+'#page=3','CISA footnote 6'));
+ if(id==='I.A.3')refs.push(link(notice+'#:~:text=Vulnerability%20Management%20(I.A.3)','CISA · Vulnerability management'));
  if(id==='I.A.6')refs.push(link(notice,'CISA final notice, I.A.6'),'<a href="#I.B.4">Network rules</a>');
  if(id==='I.B.5')refs.push(link(cisaPdf+'#page=3','CISA I.B · Physical and logical access'));
  if(id==='I.C')refs.push(link(notice+'#:~:text=documenting%20the%20assessment%20is%20not','CISA clarification · 90 FR 1534'));
@@ -150,8 +154,8 @@ function referenceNotes(c){
   <div class="refline">${[source(c),...refs].join(' · ')}</div>
   ${frameworkLink(c)}
   ${controls.length?`<p>Related NIST SP 800-53 Rev. 5 controls provide context. The CISA text determines the requirement.</p><div class="refline">${controls.join(' · ')}</div>`:''}
-  <p>NIST guidance on external services and assessment evidence informs the SaaS note. The suggested evidence is a practical way to review the requirement.</p>
-  <div class="refline">${nistLink('SA-9','SA-9 · External services')} · ${nistLink('CA-2(3)','CA-2(3) · External assessments')} · ${link('https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-53Ar5.pdf#page=38','SP 800-53A § 3.2.3.5 · Evidence reuse')}</div>
+  ${c.saas?`<p>The SaaS note draws on NIST guidance for provider oversight and reuse of assessment evidence.</p>
+  <div class="refline">${nistLink('SA-9','SA-9 · External services')} · ${nistLink('CA-2(3)','CA-2(3) · External assessments')} · ${link('https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-53Ar5.pdf#page=38','SP 800-53A § 3.2.3.5 · Evidence reuse')}</div>`:''}
  </details>`;
 }
 function detail(){
@@ -177,10 +181,10 @@ function detail(){
    ${scope}
    <h3>${doj?'Compliance verification':'Security verification'}</h3>
    ${guidance}
-   <aside class="service-note" aria-label="SaaS guidance">
+   ${c.saas?`<aside class="service-note" aria-label="SaaS guidance">
     <h4>${icon('cloud')}For SaaS services</h4>
     <p>${esc(c.saas)}</p>
-   </aside>
+   </aside>`:''}
    <div id="control-review"></div>
    <p class="small">Answers stay in this tab until reload. This review does not certify compliance, send requests or file reports.</p>
    ${terms}${worked}${referenceNotes(c)}

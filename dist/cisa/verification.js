@@ -9,7 +9,9 @@ function createReview(control){
  const keys=Object.keys(items);
  const choices=control.id==='I.A.1'?{...answers,met:'Records confirm it'}:answers;
  const reasons=followUps;
- const initial=()=>Object.fromEntries(keys.map(key=>[key,'pending']));
+ const kev=control.id==='I.A.3';
+ const exposureOptions={yes:'Yes',no:'No',unknown:'Insufficient evidence'};
+ const initial=()=>({...Object.fromEntries(keys.map(key=>[key,'pending'])),...(kev?{exposure:''}:{})});
  const isDuty=control.id.startsWith('202.');
  const actions={
   pending:'Continue the review',met:'Retain the evidence',gap:'Open a remediation issue',
@@ -20,6 +22,9 @@ function createReview(control){
  // Each check stores just its current answer. A different branch cannot inherit a prior follow-up.
  function finding(value,key=keys[0]){
   const item=items[key];
+  if(kev&&key==='q1'&&value==='noCases')return {
+   code:value,main:value,status:'No cases to verify',action:'Keep the records showing no applicable KEVs.'
+  };
   let code=Object.hasOwn(actions,value)||value==='absent'?value:'pending';
   if(code==='excluded'&&!item.condition)code='pending';
   if(code==='absent'&&!item.absent)code='gap';
@@ -28,7 +33,7 @@ function createReview(control){
   return {code,main,status:statuses[main],action:actions[code==='absent'?'gap':code]};
  }
  function decide(previous,choice,key=keys[0]){
-  if(Object.hasOwn(choices,choice)||choice==='pending')return finding(choice,key).code;
+  if(Object.hasOwn(choices,choice)||choice==='pending'||(kev&&key==='q1'&&choice==='noCases'))return finding(choice,key).code;
   const {main}=finding(previous,key);
   if(choice==='excluded'&&items[key].condition)return 'excluded';
   if(main==='limited'&&Object.hasOwn(reasons,choice)&&items[key].testing)return choice;
@@ -37,18 +42,29 @@ function createReview(control){
  }
  function assess(review){
   const state=Object.fromEntries(keys.map(key=>[key,finding(review[key],key)]));
+  // Exposure determines scope. KEV history determines whether timing can be verified.
+  const exposure=kev&&Object.hasOwn(exposureOptions,review.exposure)?review.exposure:'';
+  const scopeOnly=kev&&exposure!=='yes';
+  const noCases=kev&&!scopeOnly&&state.q1.code==='noCases';
+  if(scopeOnly){
+   for(const key of keys)state[key]=exposure==='no'
+    ?{code:'excluded',main:'excluded',status:'Not applicable'}:finding('pending',key);
+  }else if(noCases){
+   state.q2=finding('excluded','q2');
+  }
   const withCode=code=>keys.filter(key=>state[key].code===code);
   const failures=keys.filter(key=>state[key].main==='gap');
   const excluded=withCode('excluded');
   const count=keys.length-withCode('pending').length;
-  const code=failures.length?'gap':['testing','records','limited','pending'].find(c=>withCode(c).length)||
-    (excluded.length===keys.length?'excluded':'met');
+  const code=exposure==='unknown'?'records':failures.length?'gap':['testing','records','limited','pending'].find(c=>withCode(c).length)||
+    (excluded.length===keys.length?'excluded':noCases?'noCases':'met');
   const title={
    pending:'Review in progress',met:keys.length===1?'Check satisfied':'All applicable checks satisfied',
    gap:'Remediation required',testing:'Technical testing needed',records:'Additional evidence needed',
-   limited:'Evidence follow-up needed',excluded:'No applicable checks'
+   limited:'Evidence follow-up needed',excluded:'No applicable checks',
+   noCases:'Process confirmed · No remediation cases to verify'
   }[code];
-  return {state,failures,excluded,count,code,title};
+  return {state,failures,excluded,count,code,title,scopeOnly,exposure,noCases};
  }
  function issueDraft(failures,state){
   const affected=failures.map(key=>{
@@ -62,14 +78,17 @@ function createReview(control){
    <p>Local draft only. No ticket has been submitted.</p></details>`;
  }
  function result(review){
-  const {state,failures,excluded,count,code,title}=assess(review);
-  if(!count)return '';
+  const {state,failures,excluded,count,code,title,exposure,noCases}=assess(review);
+  if(!count&&exposure!=='unknown')return '';
   const rows=[];
   if(failures.length)rows.push(isDuty?
    'Escalate to Legal and Compliance to assess the impact on authorization, outstanding duties and any missed deadlines. A corrective action plan does not waive a legal duty.':
    'Escalate to Legal and Compliance. Unless separately authorized, do not start or continue the affected restricted activity while a mandatory requirement is unmet. Risk acceptance cannot waive it.');
   if(code==='met')rows.push('Keep the evidence, scope and rationale. Monitor changes and refer any residual risk to the authorized risk owner.');
-  if(excluded.length)rows.push('Document why the condition does not apply for '+excluded.map(key=>esc(items[key].title)).join(', ')+'. These checks have no finding.');
+  if(exposure==='unknown')rows.push('Request network and exposure records for the review period. Leave applicability open until the evidence establishes whether the system was internet-facing.');
+  else if(exposure==='no')rows.push('Document the review period and evidence that no part of the covered system was internet-facing. This scope decision gives no finding.');
+  else if(noCases)rows.push('I.A.3 applies. Historical records show no applicable KEVs during the period. The 45-day deadline could not be tested. I.A.3.a had no trigger. Neither timing nor compensating safeguards receive a finding.');
+  else if(excluded.length)rows.push('Document why the condition does not apply for '+excluded.map(key=>esc(items[key].title)).join(', ')+'. These checks have no finding.');
   for(const key of keys){
    const item=items[key],entry=state[key];
    if(entry.main==='limited'){
@@ -78,7 +97,7 @@ function createReview(control){
    }
   }
   const remaining=keys.filter(key=>state[key].code==='pending');
-  if(remaining.length)rows.push('Still to review — '+remaining.map(key=>esc(items[key].title)).join(', ')+'.');
+  if(remaining.length&&exposure!=='unknown')rows.push('Still to review — '+remaining.map(key=>esc(items[key].title)).join(', ')+'.');
   return `<div class="inv-result inv-${code}"><strong class="inv-status">${title}</strong>
     ${rows.map(row=>`<p>${row}</p>`).join('')}
     ${failures.length?issueDraft(failures,state):''}
@@ -95,18 +114,29 @@ function createReview(control){
   ).join('');
  }
  function render(review){
-  const {state,count}=assess(review);
+  const {state,count,scopeOnly,exposure,noCases}=assess(review);
+  const scope=kev?`<fieldset class="inv-scope" aria-describedby="review-scope-help">
+    <legend>Was any part of the covered system internet-facing during the review period?</legend>
+    <p class="inv-evidence" id="review-scope-help">Check network and deployment records for the whole period, including any temporary public endpoints.</p>
+    <div class="inv-options">${radios('review-scope','exposure',exposureOptions,exposure)}</div>
+   </fieldset>`:'';
   const rows=keys.map(key=>{
    const item=items[key],id='review-'+key,{code,main}=state[key];
-   const options=item.condition?{...choices,excluded:'Does not apply'}:choices;
+   if(scopeOnly&&exposure!=='no')return '';
+   if(scopeOnly||(noCases&&key==='q2'))return `<div class="inv-decision inv-decision-excluded" id="${id}-finding">
+    <strong>${esc(item.ref)} · ${esc(item.title)}</strong><span>Does not apply · ${noCases?'No KEV cases':'No internet exposure'}</span>
+   </div>`;
+   const timing=kev&&key==='q1';
+   const options=timing?{...choices,noCases:'No KEV cases in period'}:item.condition?{...choices,excluded:'Does not apply'}:choices;
    const condition=item.condition?`<p class="inv-condition" id="${id}-condition"><strong>Applies if</strong> ${esc(item.condition.charAt(0).toLowerCase()+item.condition.slice(1))}</p>`:'';
    return `<section class="inv-check" aria-labelledby="${id}-question">
     <div class="inv-row"><span class="inv-ref">${esc(item.ref)}</span><h4 id="${id}-question">${esc(item.question)}</h4>
      <button type="button" class="inv-undo" id="${id}-clear" aria-label="Clear answer for ${esc(item.ref)} ${esc(item.title)}"${main==='pending'?' hidden':''}>Clear</button></div>
     ${condition}
     <p class="inv-evidence" id="${id}-guide"><strong>Examine</strong> ${esc(item.examine)}</p>
-    <fieldset aria-labelledby="${id}-question" aria-describedby="${id}-guide${condition?' '+id+'-condition':''}">
-     <div class="inv-options${condition?' inv-conditional':''}">${radios(id,'answer',options,main)}</div>
+    ${timing?'<p class="inv-condition" id="review-q1-condition">Choose <strong>No KEV cases in period</strong> only if records show that none applied. If history is missing or incomplete, choose <strong>Insufficient evidence</strong>.</p>':''}
+    <fieldset aria-labelledby="${id}-question" aria-describedby="${id}-guide${condition||timing?' '+id+'-condition':''}">
+     <div class="inv-options${condition||timing?' inv-conditional':''}">${radios(id,'answer',options,main)}</div>
     </fieldset>
     ${item.testing?`<fieldset class="inv-followup" id="${id}-followup"${main==='limited'?'':' hidden'}>
      <legend>What’s missing?</legend>
@@ -121,12 +151,13 @@ function createReview(control){
   }).join('');
   return `<div class="inv-progress"><span id="review-count" role="status">${count} of ${keys.length} reviewed</span>
     <progress id="review-meter" value="${count}" max="${keys.length}" aria-label="Checks reviewed"></progress>
-    <button class="plain" type="button" id="review-clear"${count?'':' disabled'}>Reset review</button></div>
-   ${rows}
+    <button class="plain" type="button" id="review-clear"${count||exposure?'':' disabled'}>Reset review</button></div>
+   ${scope}${rows}
    <div id="review-outcome" role="status" aria-atomic="true">${result(review)}</div>`;
  }
  function bind(state){
   $('#control-review').innerHTML=render(state);
+  const {scopeOnly,noCases}=assess(state);
   function sync(key){
    const id='#review-'+key,item=items[key];
    const {code,main}=finding(state[key],key);
@@ -147,17 +178,33 @@ function createReview(control){
    const {count}=assess(state);
    $('#review-count').textContent=count+' of '+keys.length+' reviewed';
    $('#review-meter').value=count;
-   $('#review-clear').disabled=!count;
+   $('#review-clear').disabled=!count&&!kev;
    $('#review-outcome').innerHTML=result(state);
   }
   function set(key,choice){
    state[key]=decide(state[key],choice,key);
+   if(kev&&key==='q1'&&noCases!==(state.q1==='noCases')){
+    state.q2='pending';
+    bind(state);
+    $('#review-q1-'+(choice==='pending'?'met':choice)).focus({preventScroll:true});
+    return;
+   }
    sync(key);
    update();
   }
+  if(kev)for(const value of Object.keys(exposureOptions)){
+   $('#review-scope-'+value).onchange=e=>{
+    if(!e.target.checked)return;
+    Object.assign(state,initial(),{exposure:value});
+    bind(state);
+    $('#review-scope-'+value).focus({preventScroll:true});
+   };
+  }
   for(const key of keys){
+   if(scopeOnly||(noCases&&key==='q2'))continue;
    const id='#review-'+key,item=items[key];
    const options=Object.keys(choices);
+   if(kev&&key==='q1')options.push('noCases');
    if(item.condition)options.push('excluded');
    if(item.testing)options.push(...Object.keys(reasons));
    for(const value of options)$(id+'-'+value).onchange=e=>{if(e.target.checked)set(key,value)};
@@ -169,9 +216,9 @@ function createReview(control){
   }
   $('#review-clear').onclick=()=>{
    Object.assign(state,initial());
-   keys.forEach(sync);
-   update();
-   $('#review-'+keys[0]+'-met').focus();
+   if(kev)bind(state);
+   else {keys.forEach(sync);update();}
+   $(kev?'#review-scope-yes':'#review-'+keys[0]+'-met').focus();
   };
  }
  return {keys,choices,reasons,initial,finding,decide,assess,result,decision,render,bind};

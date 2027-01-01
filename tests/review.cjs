@@ -23,6 +23,7 @@ for (const [, tag, content] of blocks) {
 }
 const script = blocks[1][2];
 const markup = html.slice(0, html.indexOf('<script>'));
+assert.doesNotMatch(markup,/Does SaaS qualify|data-help="saas"/);
 const agreements = ['vendor','employment','investment','brokerage'];
 const options = {
   party:['covered','country','foreign','us','unknown'],
@@ -107,13 +108,20 @@ function review(start) {
     assert.equal(node('#explorer').hidden,true);
     assert.equal(node('#cisa').hidden,false);
     assert.match(page,/<h2>Security verification methodology<\/h2>/);
+    const intro=page.split('<h3>How to gather evidence</h3>')[0];
+    assert.ok(intro.includes('CISA’s security requirements define what to verify'));
+    assert.ok(intro.includes('Neither DOJ nor CISA requires this particular methodology'));
+    assert.ok(intro.includes('organization-specific controls outside SP 800-53'));
+    assert.match(page,/When does a SaaS arrangement fall in scope\?/);
+    assert.match(page,/href="#explorer">transaction explorer/);
+    assert.match(intro,/href="https:\/\/nvlpubs\.nist\.gov\/nistpubs\/SpecialPublications\/NIST\.SP\.800-53Ar5\.pdf#page=40"[^>]*>§ 3\.2\.4<\/a>/);
     for(const phrase of ['How to gather evidence','What to select','Records confirm it','Insufficient evidence',
       'Examine','Interview','Test','Satisfied (S)','Other than satisfied (O)','shared screen','walkthrough',
       'What’s missing?','Supporting records','Proof the control works','does not prescribe a sample size',
       'NIST SP 800-53A Rev. 5','NIST SP 800-37 Rev. 2','§ 3.2.3.1','§ 3.2.3.5','DOJ guide, IV.D',
       'Mandatory','Conditional','Optional recommendation','Choice of safeguards','Issue management and risk acceptance',
       'does not prescribe this form','Risk acceptance cannot waive','local guidance','independent audit',
-      '§ 202.401(c)(2)'])assert.ok(page.includes(phrase),phrase);
+      '§ 3.2.4 · Organization-specific controls','§ 202.1002(e)(5)','§ 202.401(c)(2)'])assert.ok(page.includes(phrase),phrase);
     assert.doesNotMatch(page,/Not required|Choose coverage|What remains unresolved|Test results reviewed|Review incomplete/);
     assert.match(page,/href="#I\.A\.1"/);
     assert.doesNotMatch(page,/id="control-review"|data-mode=/);
@@ -131,10 +139,12 @@ function review(start) {
     assert.equal(node('#explorer').hidden,false);
     navigate('#cisa');
     checkIntro();
-    node('#query').value='methodology';
-    node('#query').fire('input');
-    assert.match(node('#catalogue').innerHTML,/href="#introduction"/);
-    assert.doesNotMatch(node('#catalogue').innerHTML,/href="#I\.A\.1"/);
+    for(const query of ['methodology','3.2.4','organization-specific controls']){
+      node('#query').value=query;
+      node('#query').fire('input');
+      assert.match(node('#catalogue').innerHTML,/href="#introduction"/);
+      assert.doesNotMatch(node('#catalogue').innerHTML,/href="#I\.A\.1"/);
+    }
     console.log('Passed direct introduction, CISA entry, legacy link and methodology search.');
     return;
   }
@@ -372,31 +382,70 @@ function review(start) {
   const mark=(name)=>node('#review-'+name).onchange({target:{checked:true}});
   mark('q1-met');
   navigate('#I.A.3');
-  mark('q1-excluded');
-  assert.match(node('#review-q1-finding').innerHTML,/Not applicable/);
-  assert.doesNotMatch(node('#review-q1-finding').innerHTML,/Satisfied \(S\)/);
+  const kevView=()=>node('#control-review').text;
+  assert.match(kevView(),/internet-facing during the review period/);
+  assert.doesNotMatch(kevView(),/review-q1-met/);
+  mark('scope-unknown');
+  assert.match(kevView(),/Additional evidence needed/);
+  assert.doesNotMatch(kevView(),/Does not apply|All applicable checks satisfied/);
+  mark('scope-no');
+  assert.equal((kevView().match(/Does not apply · No internet exposure/g)||[]).length,3);
+  assert.match(kevView(),/No applicable checks/);
+  assert.doesNotMatch(kevView(),/Satisfied \(S\)|review-q[123]-met/);
+  mark('scope-yes');
+  assert.match(kevView(),/0 of 3 reviewed/);
+  assert.doesNotMatch(kevView(),/review-q1-excluded/);
+  mark('q1-limited');
+  assert.match(node('#review-outcome').innerHTML,/Request historical exposure and KEV records/);
+  mark('q2-gap');
+  mark('q1-noCases');
+  assert.match(kevView(),/Does not apply · No KEV cases/);
+  assert.match(kevView(),/2 of 3 reviewed/);
+  assert.match(kevView(),/review-q3-met/);
+  assert.doesNotMatch(kevView(),/review-q2-met|Remediation issue draft/);
+  mark('q3-met');
+  assert.match(node('#review-outcome').innerHTML,/Process confirmed · No remediation cases to verify/);
+  assert.doesNotMatch(node('#review-outcome').innerHTML,/All applicable checks satisfied/);
   navigate('#I.A.6');
   assert.match(node('#control-review').text,/value="met" checked/);
   node('#review-clear').onclick();
   navigate('#I.A.3');
-  assert.match(node('#control-review').text,/value="excluded" checked/);
+  assert.match(kevView(),/value="noCases" checked/);
+  assert.match(kevView(),/value="yes" checked/);
+  mark('q1-gap');
+  assert.match(kevView(),/Remediation issue draft/);
+  assert.match(kevView(),/review-q2-met/);
+  assert.doesNotMatch(kevView(),/value="gap" checked[\s\S]*value="gap" checked/);
+  mark('scope-no');
+  mark('scope-yes');
+  assert.match(kevView(),/0 of 3 reviewed/);
+  assert.doesNotMatch(kevView(),/Remediation issue draft|value="met" checked/);
   node('#review-clear').onclick();
+  assert.doesNotMatch(kevView(),/review-q1-met|value="yes" checked/);
   node('#query').value='allowlist';
   node('#query').fire('input');
   assert.match(node('#catalogue').innerHTML,/href="#I\.A\.6"/);
   const notes=new Set();
+  const saasIds=['I.A.1','I.A.3','I.A.5','I.B.1','I.B.2','I.B.3','I.B.4','I.B.5','II.A','II.B','II.D'];
+  node('#query').value='SaaS';
+  node('#query').fire('input');
+  const matches=[...node('#catalogue').innerHTML.matchAll(/href="#([^"]+)"/g)].map(m=>m[1]);
+  assert.deepEqual(matches,['introduction',...saasIds]);
   let total=0;
   for (const id of ids) {
     navigate('#' + id);
+    if(id==='I.A.3')mark('scope-yes');
     const detail=node('#explanation').text,form=node('#control-review').text;
     assert.ok(detail.includes(id + ' <span>'),id);
     assert.doesNotMatch(detail+form,/undefined|data-mode=|Self-managed|id="tasks"|#page=NaN/);
-    assert.equal((detail.match(/class="service-note"/g)||[]).length,1);
-    const note=detail.split('<aside class="service-note"')[1].split('</aside>')[0];
-    assert.match(note,/For SaaS services/);
-    notes.add(note);
-    assert.match(detail,/SA-9 · External services/);
-    assert.match(detail,/CA-2\(3\) · External assessments/);
+    assert.equal((detail.match(/class="service-note"/g)||[]).length,saasIds.includes(id)?1:0,id);
+    if(saasIds.includes(id)){
+      const note=detail.split('<aside class="service-note"')[1].split('</aside>')[0];
+      assert.match(note,/For SaaS services/);
+      notes.add(note);
+      assert.match(detail,/SA-9 · External services/);
+      assert.match(detail,/CA-2\(3\) · External assessments/);
+    }else assert.doesNotMatch(detail,/SaaS guidance|SaaS note|For SaaS services|CA-2\(3\) · External assessments/);
     assert.match(detail,/href="#introduction"/);
     assert.match(detail,/id="control-review"/);
     if(id.startsWith('202.')){
@@ -432,9 +481,10 @@ function review(start) {
     assert.match(node('#review-outcome').innerHTML,/satisfied/i);
     assert.doesNotMatch(node('#review-outcome').innerHTML,/Remediation issue draft|undefined/);
     node('#review-clear').onclick();
-    assert.equal(node('#review-outcome').innerHTML,'');
+    if(id==='I.A.3')assert.match(kevView(),/id="review-outcome"[^>]*><\/div>/);
+    else assert.equal(node('#review-outcome').innerHTML,'');
   }
-  assert.equal(notes.size,21);
+  assert.equal(notes.size,saasIds.length);
   assert.equal(total,53);
   node('#more-verify').onclick();
   assert.equal(node('#separate-duties').open, true);
@@ -449,7 +499,7 @@ function review(start) {
   assert.equal(node('#access').value, 'noncovered');
   checkReason('controls');
   checkOutcome('Restricted','Reset to support engineer');
-  console.log('Passed offline package, 18 examples, access follow-ups, navigation, search, 21 distinct SaaS notes and 53 interactive checks.');
+  console.log('Passed offline package, 18 examples, access follow-ups, navigation, search, targeted SaaS notes, I.A.3 scoping and 53 interactive checks.');
   return scope.offlineDSP;
 }
 
