@@ -113,6 +113,9 @@ function review(start) {
     assert.ok(intro.includes('Neither DOJ nor CISA requires this particular methodology'));
     assert.ok(intro.includes('organization-specific controls outside SP 800-53'));
     assert.match(page,/When does a SaaS arrangement fall in scope\?/);
+    assert.match(page,/How do I verify provider-managed controls\?/);
+    assert.match(page,/§ 3\.2\.3\.6 · External systems/);
+    assert.match(page,/contractual promise or certificate alone cannot prove performance/);
     assert.match(page,/href="#explorer">transaction explorer/);
     assert.match(intro,/href="https:\/\/nvlpubs\.nist\.gov\/nistpubs\/SpecialPublications\/NIST\.SP\.800-53Ar5\.pdf#page=40"[^>]*>§ 3\.2\.4<\/a>/);
     for(const phrase of ['How to gather evidence','What to select','Records confirm it','Insufficient evidence',
@@ -377,6 +380,9 @@ function review(start) {
   assert.equal(new Set(ids).size, 21);
   navigate('#I.A.6');
   assert.match(node('#explanation').text,/Hardware &amp; software allowlist/);
+  assert.match(node('#explanation').text,/assessment results covering pre-deployment approvals/);
+  node('#apply-case').onchange({target:{value:'approvals'}});
+  assert.match(node('#case-meaning').textContent,/approved vendor.*prior approval/);
   node('#apply-case').onchange({target:{value:'update'}});
   assert.match(node('#case-meaning').textContent,/version approval/);
   const mark=(name)=>node('#review-'+name).onchange({target:{checked:true}});
@@ -384,22 +390,31 @@ function review(start) {
   navigate('#I.A.3');
   const kevView=()=>node('#control-review').text;
   assert.match(kevView(),/internet-facing during the review period/);
+  assert.match(kevView(),/even if an internal app had a KEV/);
   assert.doesNotMatch(kevView(),/review-q1-met/);
   mark('scope-unknown');
   assert.match(kevView(),/Additional evidence needed/);
   assert.doesNotMatch(kevView(),/Does not apply|All applicable checks satisfied/);
   mark('scope-no');
   assert.equal((kevView().match(/Does not apply · No internet exposure/g)||[]).length,3);
-  assert.match(kevView(),/No applicable checks/);
+  assert.match(kevView(),/I\.A\.3, I\.A\.3\.a and I\.A\.3\.b do not apply/);
+  assert.match(kevView(),/All 3 out of scope/);
   assert.doesNotMatch(kevView(),/Satisfied \(S\)|review-q[123]-met/);
   mark('scope-yes');
   assert.match(kevView(),/0 of 3 reviewed/);
   assert.doesNotMatch(kevView(),/review-q1-excluded/);
+  assert.match(kevView(),/Patching was feasible in every case/);
+  mark('q2-excluded');
+  assert.match(node('#review-q2-finding').innerHTML,/Only I\.A\.3\.a is excluded\. I\.A\.3\.b still applies/);
+  assert.match(node('#review-outcome').innerHTML,/The deadline and I\.A\.3\.b still apply/);
+  assert.match(kevView(),/review-q3-met/);
   mark('q1-limited');
   assert.match(node('#review-outcome').innerHTML,/Request historical exposure and KEV records/);
+  assert.match(node('#review-outcome').innerHTML,/service-specific summary/);
+  assert.match(node('#review-outcome').innerHTML,/keep Insufficient evidence/);
   mark('q2-gap');
   mark('q1-noCases');
-  assert.match(kevView(),/Does not apply · No KEV cases/);
+  assert.match(kevView(),/Does not apply · No in-scope KEVs/);
   assert.match(kevView(),/2 of 3 reviewed/);
   assert.match(kevView(),/review-q3-met/);
   assert.doesNotMatch(kevView(),/review-q2-met|Remediation issue draft/);
@@ -445,7 +460,10 @@ function review(start) {
       notes.add(note);
       assert.match(detail,/SA-9 · External services/);
       assert.match(detail,/CA-2\(3\) · External assessments/);
-    }else assert.doesNotMatch(detail,/SaaS guidance|SaaS note|For SaaS services|CA-2\(3\) · External assessments/);
+    }else assert.doesNotMatch(detail,/SaaS guidance|SaaS note|For SaaS services/);
+    const hosted=saasIds.includes(id)||id==='I.A.6';
+    assert.equal(detail.includes('CA-2(3) · External assessments'),hosted,id);
+    assert.equal(detail.includes('§ 3.2.3.6 · External systems'),hosted,id);
     assert.match(detail,/href="#introduction"/);
     assert.match(detail,/id="control-review"/);
     if(id.startsWith('202.')){
@@ -467,6 +485,7 @@ function review(start) {
     for(const key of names){
       const prefix='#review-'+key;
       mark(key+'-limited');
+      if(hosted)assert.match(node('#review-outcome').innerHTML,/Only test within your authorized scope/);
       if(form.includes('id="review-'+key+'-followup"')){
         assert.equal(node(prefix+'-followup').hidden,false);
         mark(key+'-testing');

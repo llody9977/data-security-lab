@@ -10,6 +10,7 @@ function createReview(control){
  const choices=control.id==='I.A.1'?{...answers,met:'Records confirm it'}:answers;
  const reasons=followUps;
  const kev=control.id==='I.A.3';
+ const provider=Boolean(control.saas)||control.id==='I.A.6';
  const exposureOptions={yes:'Yes',no:'No',unknown:'Insufficient evidence'};
  const initial=()=>({...Object.fromEntries(keys.map(key=>[key,'pending'])),...(kev?{exposure:''}:{})});
  const isDuty=control.id.startsWith('202.');
@@ -24,6 +25,9 @@ function createReview(control){
   const item=items[key];
   if(kev&&key==='q1'&&value==='noCases')return {
    code:value,main:value,status:'No cases to verify',action:'Keep the records showing no applicable KEVs.'
+  };
+  if(kev&&key==='q2'&&value==='excluded')return {
+   code:value,main:value,status:'Not applicable',action:'Only I.A.3.a is excluded. I.A.3.b still applies.'
   };
   let code=Object.hasOwn(actions,value)||value==='absent'?value:'pending';
   if(code==='excluded'&&!item.condition)code='pending';
@@ -61,7 +65,7 @@ function createReview(control){
   const title={
    pending:'Review in progress',met:keys.length===1?'Check satisfied':'All applicable checks satisfied',
    gap:'Remediation required',testing:'Technical testing needed',records:'Additional evidence needed',
-   limited:'Evidence follow-up needed',excluded:'No applicable checks',
+   limited:'Evidence follow-up needed',excluded:kev?'I.A.3, I.A.3.a and I.A.3.b do not apply':'No applicable checks',
    noCases:'Process confirmed · No remediation cases to verify'
   }[code];
   return {state,failures,excluded,count,code,title,scopeOnly,exposure,noCases};
@@ -75,6 +79,7 @@ function createReview(control){
    <ul>${affected}</ul>
    <p>Record the affected transaction or system, dates, evidence and any containment. Ask Legal and Compliance to review potential reporting obligations.</p>
    <p>Assign an owner and due date. Document the correction and verify it before closure.</p>
+   ${provider?'<p>For a provider-managed gap, agree on corrective action with the provider and obtain evidence of the fix.</p>':''}
    <p>Local draft only. No ticket has been submitted.</p></details>`;
  }
  function result(review){
@@ -85,10 +90,14 @@ function createReview(control){
    'Escalate to Legal and Compliance to assess the impact on authorization, outstanding duties and any missed deadlines. A corrective action plan does not waive a legal duty.':
    'Escalate to Legal and Compliance. Unless separately authorized, do not start or continue the affected restricted activity while a mandatory requirement is unmet. Risk acceptance cannot waive it.');
   if(code==='met')rows.push('Keep the evidence, scope and rationale. Monitor changes and refer any residual risk to the authorized risk owner.');
-  if(exposure==='unknown')rows.push('Request network and exposure records for the review period. Leave applicability open until the evidence establishes whether the system was internet-facing.');
-  else if(exposure==='no')rows.push('Document the review period and evidence that no part of the covered system was internet-facing. This scope decision gives no finding.');
-  else if(noCases)rows.push('I.A.3 applies. Historical records show no applicable KEVs during the period. The 45-day deadline could not be tested. I.A.3.a had no trigger. Neither timing nor compensating safeguards receive a finding.');
+  if(exposure==='unknown')rows.push('Confirm exposure using deployment records, network diagrams or a provider assessment for the period. Applicability stays open for all three checks.');
+  else if(exposure==='no')rows.push('Document the period and evidence that the covered system remained internal. A KEV confined to an internal component does not trigger these checks. Handle it through your vulnerability management process. No finding is issued.');
+  else if(noCases)rows.push('I.A.3 applies. The period had no KEVs affecting internet-facing components, so the 45-day deadline could not be tested. I.A.3.a had no trigger. I.A.3.b still applies.');
+  else if(kev&&excluded.includes('q2'))rows.push('Only I.A.3.a is excluded. Record why patching was feasible for every applicable KEV. This gives no finding on compensating safeguards. The deadline and I.A.3.b still apply.');
   else if(excluded.length)rows.push('Document why the condition does not apply for '+excluded.map(key=>esc(items[key].title)).join(', ')+'. These checks have no finding.');
+  if(provider&&keys.some(key=>state[key].main==='limited')){
+   rows.push('For provider-managed components, use relevant assessment results or a supported summary for the service and period. If evidence remains incomplete, keep Insufficient evidence. Only test within your authorized scope.');
+  }
   for(const key of keys){
    const item=items[key],entry=state[key];
    if(entry.main==='limited'){
@@ -117,31 +126,31 @@ function createReview(control){
   const {state,count,scopeOnly,exposure,noCases}=assess(review);
   const scope=kev?`<fieldset class="inv-scope" aria-describedby="review-scope-help">
     <legend>Was any part of the covered system internet-facing during the review period?</legend>
-    <p class="inv-evidence" id="review-scope-help">Check network and deployment records for the whole period, including any temporary public endpoints.</p>
+    <p class="inv-evidence" id="review-scope-help">Include gateways, temporary public endpoints and hosted components within the covered system. Choose <strong>No</strong> only if all components remained internal. This excludes I.A.3, I.A.3.a and I.A.3.b even if an internal app had a KEV.</p>
     <div class="inv-options">${radios('review-scope','exposure',exposureOptions,exposure)}</div>
    </fieldset>`:'';
   const rows=keys.map(key=>{
    const item=items[key],id='review-'+key,{code,main}=state[key];
    if(scopeOnly&&exposure!=='no')return '';
    if(scopeOnly||(noCases&&key==='q2'))return `<div class="inv-decision inv-decision-excluded" id="${id}-finding">
-    <strong>${esc(item.ref)} · ${esc(item.title)}</strong><span>Does not apply · ${noCases?'No KEV cases':'No internet exposure'}</span>
+    <strong>${esc(item.ref)} · ${esc(item.title)}</strong><span>Does not apply · ${noCases?'No in-scope KEVs':'No internet exposure'}</span>
    </div>`;
    const timing=kev&&key==='q1';
-   const options=timing?{...choices,noCases:'No KEV cases in period'}:item.condition?{...choices,excluded:'Does not apply'}:choices;
+   const options=timing?{...choices,noCases:'No in-scope KEVs in period'}:item.condition?{...choices,excluded:kev?'Patching was feasible in every case':'Does not apply'}:choices;
    const condition=item.condition?`<p class="inv-condition" id="${id}-condition"><strong>Applies if</strong> ${esc(item.condition.charAt(0).toLowerCase()+item.condition.slice(1))}</p>`:'';
    return `<section class="inv-check" aria-labelledby="${id}-question">
     <div class="inv-row"><span class="inv-ref">${esc(item.ref)}</span><h4 id="${id}-question">${esc(item.question)}</h4>
      <button type="button" class="inv-undo" id="${id}-clear" aria-label="Clear answer for ${esc(item.ref)} ${esc(item.title)}"${main==='pending'?' hidden':''}>Clear</button></div>
     ${condition}
     <p class="inv-evidence" id="${id}-guide"><strong>Examine</strong> ${esc(item.examine)}</p>
-    ${timing?'<p class="inv-condition" id="review-q1-condition">Choose <strong>No KEV cases in period</strong> only if records show that none applied. If history is missing or incomplete, choose <strong>Insufficient evidence</strong>.</p>':''}
+    ${timing?'<p class="inv-condition" id="review-q1-condition">Choose <strong>No in-scope KEVs in period</strong> only if evidence covers the whole period and shows no KEVs on internet-facing components. If history is incomplete, choose <strong>Insufficient evidence</strong>.</p>':''}
     <fieldset aria-labelledby="${id}-question" aria-describedby="${id}-guide${condition||timing?' '+id+'-condition':''}">
      <div class="inv-options${condition||timing?' inv-conditional':''}">${radios(id,'answer',options,main)}</div>
     </fieldset>
     ${item.testing?`<fieldset class="inv-followup" id="${id}-followup"${main==='limited'?'':' hidden'}>
      <legend>What’s missing?</legend>
      <div class="inv-options">${radios(id,'reason',reasons,code)}</div>
-     <p>Request records for incomplete documentation. Request a technical check if existing evidence cannot establish whether the control works.</p>
+     <p>${provider?'Review records or existing test results first. For a hosted component, ask the provider for relevant results. Limit new tests to authorized systems.':'Request missing records first. Ask the authorized technical team to check effectiveness if the evidence remains inconclusive.'}</p>
     </fieldset>`:''}
     ${item.absent?`<label class="inv-absence" id="${id}-absence"${main==='gap'?'':' hidden'}>
      <input id="${id}-absent" type="checkbox" value="absent"${code==='absent'?' checked':''}>${esc(item.absent)}
@@ -149,7 +158,7 @@ function createReview(control){
     <div id="${id}-finding" role="status" aria-atomic="true">${decision(code,key)}</div>
    </section>`;
   }).join('');
-  return `<div class="inv-progress"><span id="review-count" role="status">${count} of ${keys.length} reviewed</span>
+  return `<div class="inv-progress"><span id="review-count" role="status">${exposure==='no'?'All 3 out of scope':count+' of '+keys.length+' reviewed'}</span>
     <progress id="review-meter" value="${count}" max="${keys.length}" aria-label="Checks reviewed"></progress>
     <button class="plain" type="button" id="review-clear"${count||exposure?'':' disabled'}>Reset review</button></div>
    ${scope}${rows}
