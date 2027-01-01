@@ -200,7 +200,8 @@ for(const [i,control] of controls.entries()){
     const options=item.ref==='I.A.3'?[...primary,'noCases']:item.condition?[...primary,'excluded']:primary;
     group(row,id+'-answer',options,'pending');
     assert.ok(row.includes(esc(item.question))&&row.includes(esc(item.examine)),item.ref);
-    assert.equal(row.includes('Does not apply'),Boolean(item.condition));
+    const exclusionLabel=item.ref==='I.A.3.a'?'Patching was feasible in every case':'Does not apply';
+    assert.equal(row.includes(exclusionLabel),Boolean(item.condition));
     assert.equal(row.includes('What’s missing?'),Boolean(item.testing));
     for(const choice of primary){
       const code=model.decide('pending',choice,key);
@@ -265,6 +266,33 @@ assert.equal(kev.assess({...history,exposure:'unknown'}).code,'records');
 assert.equal(kev.assess({...history,exposure:'no'}).excluded.length,3);
 assert.equal(kev.assess({...history,exposure:''}).count,0);
 assert.equal(kev.assess({...history,q1:'records',q2:'excluded',q3:'met'}).code,'records');
+// An internal-only KEV never triggers the parent or either child. The second
+// check can be excluded independently only when the system had exposure.
+let kevCases=0;
+for(const exposure of ['','unknown','no','yes'])
+ for(const q1 of ['pending','met','gap','records','noCases'])
+  for(const q2 of ['pending','met','gap','limited','records','testing','excluded'])
+   for(const q3 of ['pending','met','gap','records']){
+    const input={exposure,q1,q2,q3}, decision=kev.assess(input);
+    const html=kev.render(input),outcome=kev.result(input);
+    if(exposure==='yes'){
+      assert.equal(decision.state.q3.code,q3);
+      assert.equal(decision.state.q2.code,q1==='noCases'?'excluded':q2);
+      assert.equal(decision.state.q1.code,q1);
+      assert.ok(html.includes('id="review-q3-met"'));
+      assert.equal(html.includes('id="review-q2-excluded"'),q1!=='noCases');
+      if(q1==='noCases'||q2==='excluded')assert.match(outcome,/I\.A\.3\.b still appl/);
+      if(q3==='gap')assert.equal(decision.code,'gap');
+    }else{
+      assert.equal(decision.code,exposure==='no'?'excluded':exposure==='unknown'?'records':'pending');
+      assert.deepEqual([...decision.excluded],exposure==='no'?['q1','q2','q3']:[]);
+      assert.doesNotMatch(html,/review-q[123]-met|Remediation issue draft|Satisfied \(S\)|Other than satisfied/);
+      if(exposure==='no')assert.match(outcome,/KEV confined to an internal component/);
+    }
+    kevCases++;
+   }
+assert.equal(kevCases,560);
+console.log(`Passed ${kevCases} I.A.3 exposure, timing, compensating safeguard and process combinations.`);
 // Resetting one entry cannot reset another, even when both use the same key.
 for(const [i,model] of models.entries()){
   assert.equal(model.assess(saved[i]).code,'gap');

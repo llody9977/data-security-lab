@@ -6,7 +6,7 @@ const controls = [
     "title": "Asset inventory",
     "summary": "Know which assets support each covered system and which matter most.",
     "meaning": "Check whether the covered system’s assets are documented and prioritized, their IP addresses are recorded where practicable, and the inventory stays current.",
-    "saas": "Match your tenant and active integrations to the inventory. For provider-managed assets, look for records or an assessment covering this service and period. Check priorities, IP tracking where practicable and monthly IT inventory updates. A login URL or certificate alone cannot establish coverage.",
+    "saas": "Match your tenant and active integrations to your inventory. The provider may maintain a separate inventory. Look for assessment results covering its completeness, asset priorities, IP tracking where practicable and at least monthly IT updates. A login URL or certificate alone cannot establish coverage.",
     "nist": [
       "CM-8"
     ],
@@ -20,7 +20,7 @@ const controls = [
         "absent": "The asset inventory does not exist.",
         "gap": "Correct omissions or missing priorities and repeat the comparison.",
         "establish": "Create the inventory, assign priorities and reconcile it with independent records.",
-        "records": "Request the asset register and priorities, plus reconciliation results or an assessment that addresses completeness.",
+        "records": "Request inventory and reconciliation results or a service assessment covering asset completeness and priorities.",
         "testing": "Ask the technical team to reconcile deployed assets against the register and explain any differences."
       },
       {
@@ -28,11 +28,11 @@ const controls = [
         "ref": "I.A.1.a",
         "title": "Inventory and IP addresses",
         "question": "Does the current inventory list each system’s IP addresses, including IPv6, to the maximum extent practicable?",
-        "examine": "current network or cloud assignments and the reasons for any unavailable addresses.",
+        "examine": "network or cloud address assignments, or assessment results covering IP tracking and any practical limitations.",
         "absent": "Required address records do not exist.",
         "gap": "Correct stale or omitted addresses that can practicably be recorded, then recheck.",
         "establish": "Record address information to the maximum extent practicable and document any limitations.",
-        "records": "Request current address assignments or evidence explaining why specific addresses cannot practicably be recorded.",
+        "records": "Request current address assignments or an assessment covering address tracking, IPv6 and any limitations.",
         "testing": "Ask the technical team to validate address assignments against the inventory, including IPv6 where practicable."
       },
       {
@@ -40,11 +40,11 @@ const controls = [
         "ref": "I.A.1.b",
         "title": "Update frequency",
         "question": "Is the inventory updated regularly, with IT assets updated at least monthly?",
-        "examine": "dated changes across successive months, including deployments and retirements.",
+        "examine": "dated inventory changes or assessment results covering successive months, including deployments and retirements.",
         "absent": "There is no recurring update process.",
         "gap": "Address missed updates and verify the next scheduled refresh.",
         "establish": "Establish recurring updates, including at least monthly IT updates, and verify the history.",
-        "records": "Request dated inventory changes or sync logs. A current snapshot alone cannot demonstrate frequency.",
+        "records": "Request dated changes, sync logs or findings on update frequency. A snapshot alone cannot demonstrate frequency.",
         "testing": "Ask the technical team to check whether changes reach the inventory on schedule and provide dated results."
       }
     ],
@@ -84,9 +84,9 @@ const controls = [
   {
     "id": "I.A.3",
     "title": "Exploited vulnerabilities",
-    "summary": "Prioritize critical assets and remediate known exploited vulnerabilities within 45 calendar days.",
+    "summary": "Prioritize critical assets and remediate known exploited vulnerabilities on internet-facing covered systems within 45 calendar days.",
     "meaning": "Remediate known exploited vulnerabilities (KEVs) on internet-facing covered systems according to risk, starting with the most critical assets. The limit is 45 calendar days. Apply compensating safeguards if patching is infeasible. Establish a process to check for earlier compromise after patching.",
-    "saas": "Include provider-managed endpoints in the exposure review. Check the provider’s historical KEV and remediation records for the service, as well as records for your own connectors.",
+    "saas": "Check who manages patching. For components the provider patches, look for an assessment or a service summary showing KEV outcomes and exceptions for the review period. A commitment alone cannot establish whether the provider met the 45-day limit. Check your own internet-facing connectors separately.",
     "nist": [
       "SI-2",
       "SI-4"
@@ -95,28 +95,28 @@ const controls = [
       {
         "ref": "I.A.3",
         "title": "Remediation timing",
-        "question": "Were applicable KEVs remediated within 45 calendar days, prioritizing the most critical assets first?",
-        "examine": "dated KEV reports against the software versions exposed during the review period. Include cases already open at the start. Check asset priorities, deadlines and remediation dates. A current scan alone cannot establish past remediation times.",
+        "question": "Were KEVs affecting internet-facing components remediated within 45 calendar days, prioritizing the most critical assets first?",
+        "examine": "historical exposure and remediation records or assessment results covering affected versions, priorities and timing. Include cases open at the start of the period. A current scan alone cannot establish past results.",
         "gap": "Address overdue KEVs, prioritize critical assets and correct the cause of missed deadlines.",
-        "records": "Request historical exposure and KEV records, with the affected assets, priorities, deadlines and remediation dates for any cases."
+        "records": "Request historical exposure and KEV records or a service-specific summary showing affected components, prioritization, timeliness against 45 calendar days and exceptions."
       },
       {
         "ref": "I.A.3.a",
         "title": "Compensating safeguards",
         "question": "Were alternative safeguards put in place wherever patching was infeasible?",
-        "examine": "the reason patching was infeasible and dated evidence that the alternative safeguards operate on the affected systems.",
+        "examine": "the reasons patching was infeasible and dated records or assessment results showing which safeguards operated and when.",
         "gap": "Implement safeguards that address the exposure and verify that they work.",
-        "records": "Request the rationale for not patching and evidence of the safeguards in operation.",
+        "records": "Request a summary of the affected cases, why patching was infeasible and how the safeguards were verified.",
         "testing": "Ask the technical team to verify that the alternative safeguards mitigate the affected exposure.",
-        "condition": "Patching an applicable KEV was infeasible during the review period."
+        "condition": "Patching was infeasible for at least one KEV on an internet-facing component."
       },
       {
         "ref": "I.A.3.b",
-        "title": "Prior compromise",
-        "question": "Is there a process to check after patching whether an internet-facing covered system was compromised before the KEV was patched?",
-        "examine": "the post-patch investigation procedure, even if no KEVs applied during the period. Where patches were applied, review the available investigation records.",
+        "title": "Post-patch review process",
+        "question": "Is there a process to check after patching whether an internet-facing covered system was compromised before the patch?",
+        "examine": "the procedure or an assessment describing the post-patch check for prior compromise. Review available results where patches were applied. The process is required even if there were no applicable KEVs.",
         "gap": "Establish the post-patch review process and address any missed evaluations.",
-        "records": "Request the procedure for assessing earlier compromise and any available review results."
+        "records": "Request the procedure, a description of the review process or relevant assessment findings. Check that the process addresses compromise before patching."
       }
     ],
     "source": 3,
@@ -165,7 +165,7 @@ const controls = [
     "title": "Network map",
     "summary": "Maintain an accurate network topology for covered systems and interfacing networks.",
     "meaning": "Map the network of each covered system and keep the map accurate. Include interfacing networks to the extent technically feasible so responders can trace connections between assets.",
-    "saas": "Compare your tenant’s connections, including sign-in, support and data transfers, with the provider’s description of the hosted network. Identify any gaps between the two maps.",
+    "saas": "Map your tenant’s sign-in, support and data connections using integration settings and service diagrams. For the hosted network, look for assessment results showing how the provider keeps its map accurate. You can use these without obtaining its internal network diagram.",
     "nist": [
       "PL-2"
     ],
@@ -174,9 +174,9 @@ const controls = [
         "ref": "I.A.5",
         "title": "Network topology",
         "question": "Does the current map accurately show the covered system’s network and, where technically feasible, the networks it connects to?",
-        "examine": "the diagram against current routing, firewall or network flow records and the reasons for any omissions.",
+        "examine": "the diagram against current routes, integration settings, network flows or an assessment of the hosted topology. Check the reasons for any omissions.",
         "gap": "Correct missing or obsolete paths and include connected networks wherever technically feasible.",
-        "records": "Request the current topology and connection records supporting its accuracy.",
+        "records": "Request the current map and supporting connection records or assessment results for the hosted network.",
         "testing": "Ask the technical team to compare the mapped paths with observed connections and investigate differences."
       }
     ],
@@ -191,7 +191,7 @@ const controls = [
     "id": "I.A.6",
     "title": "Hardware & software allowlist",
     "summary": "Approve new hardware and software before deployment and maintain a risk-informed allowlist.",
-    "meaning": "Adopt and implement a policy requiring approval before deploying new hardware or software on covered systems. Maintain a risk-informed allowlist of approved items. CISA removed the proposed requirement for version-specific approvals and allowlists.",
+    "meaning": "Adopt and implement a policy requiring approval before deploying new hardware or software on covered systems. Maintain a risk-informed allowlist that identifies which items are approved for use based on the risks assessed. CISA removed the proposed requirement for version-specific approvals and allowlists.",
     "nist": [
       "CM-3",
       "CM-7(5)"
@@ -201,17 +201,17 @@ const controls = [
         "ref": "I.A.6",
         "title": "Prior approval",
         "question": "Does the organization apply a policy requiring approval before new hardware or software is deployed on a covered system?",
-        "examine": "the approval policy and compare approval timestamps with deployment dates for selected changes.",
+        "examine": "the approval policy and selected approval and deployment dates, or assessment results covering approval before deployment.",
         "gap": "Establish or enforce approval before deployment and address unapproved items.",
-        "records": "Request the policy, approval decisions and corresponding deployment records."
+        "records": "Request the policy and dated approvals or an assessment of how pre-deployment approval works."
       },
       {
         "ref": "I.A.6",
         "title": "Approved items",
         "question": "Does the organization maintain a risk-informed allowlist of approved hardware and software for covered systems?",
-        "examine": "the current allowlist, the risks considered in approval decisions and records of deployed components.",
+        "examine": "the current approved catalogue or linked approval records. Check how risk shaped the permitted use of each selected item. Compare selected deployments with the approved list.",
         "gap": "Establish or update the allowlist using the relevant risks and resolve discrepancies.",
-        "records": "Request the allowlist and supporting risk and approval records.",
+        "records": "Request the organization’s allowlist, risk rationale and supporting approval records or relevant assessment results.",
         "testing": "Ask the technical team to compare deployed components with the approved list and explain discrepancies."
       }
     ],
@@ -252,7 +252,7 @@ const controls = [
     "title": "Multifactor authentication",
     "summary": "Check MFA and password strength wherever MFA is absent.",
     "meaning": "Enforce multifactor authentication (MFA) on covered systems. Where MFA is technically infeasible or not enforced, require sufficiently strong passwords of at least 15 characters.",
-    "saas": "Check whether local accounts or support staff can sign in outside your single sign-on policy. Review the provider’s authentication settings or assessment for those routes.",
+    "saas": "Check single sign-on and any local sign-in options in your tenant. For provider administrators and support staff, use an assessment of MFA enforcement and any exceptions. Check password strength and the 15-character minimum for routes without MFA.",
     "nist": [
       "IA-2",
       "IA-5"
@@ -264,7 +264,7 @@ const controls = [
         "question": "Does each sign-in route enforce MFA or, where MFA is absent, require a sufficiently strong password of at least 15 characters?",
         "examine": "effective sign-in policies, authentication logs and password settings for routes without MFA.",
         "gap": "Enforce MFA wherever feasible. Require sufficiently strong passwords of at least 15 characters on every remaining route.",
-        "records": "Request sign-in policies, exceptions, password settings and recent authentication results.",
+        "records": "Request effective sign-in and password policies, or an assessment covering enforcement, exceptions and the password minimum where MFA is absent.",
         "testing": "Ask the technical team to verify factor enforcement and password rules on the unresolved routes."
       }
     ],
@@ -280,7 +280,7 @@ const controls = [
     "title": "Revoke access promptly",
     "summary": "Remove access when someone leaves or changes roles.",
     "meaning": "Promptly revoke affected individual and shared credentials and access permissions after termination or a role change. CISA gives same-day action and risk-based timing as examples.",
-    "saas": "Check whether disabling an account in your identity provider also revokes tenant access. Look for local accounts, active sessions or shared credentials that still work. Review how the provider revokes support access.",
+    "saas": "Compare role changes and departures with tenant access records, including local accounts, sessions and shared credentials. For provider staff, look for assessment results on revocation timing and exceptions. Individual personnel files are unnecessary.",
     "nist": [
       "PS-4",
       "PS-5"
@@ -290,9 +290,9 @@ const controls = [
         "ref": "I.B.2",
         "title": "Departures and role changes",
         "question": "Are affected credentials and permissions revoked promptly when someone leaves or changes roles?",
-        "examine": "the timing of personnel changes, permission removal and revocation or rotation of shared credentials.",
+        "examine": "revocation timing after departures and role changes, using dated access records or assessment results. Include shared credentials.",
         "gap": "Revoke remaining access, replace exposed shared credentials and correct the cause of delays.",
-        "records": "Request dated departure and transfer records with matching access changes and credential revocations.",
+        "records": "Request redacted results comparing personnel changes with access and credential revocation times, including exceptions.",
         "testing": "Ask the technical team to verify that retired credentials and old permissions no longer work after a role change or departure."
       }
     ],
@@ -308,7 +308,7 @@ const controls = [
     "title": "Security logs",
     "summary": "Collect and protect logs, retain them centrally and flag logging failures.",
     "meaning": "Keep access and security logs for detection and incident response. Store them securely in a central system for at least 12 months. After a data breach or a violation of these requirements, CISA recommends keeping logs until the U.S. government resolves the matter.",
-    "saas": "Check which events your subscription makes available and how long the provider retains them. If the tenant history is shorter than 12 months, verify where the complete logs are archived and who detects gaps.",
+    "saas": "Check tenant events and any archive you operate. If the portal shows less than 12 months, check whether provider assessment results or your own archive confirm secure central retention for at least 12 months. Review access restrictions, alerts for logging failures and availability for incident response.",
     "nist": [
       "AU-5",
       "AU-11"
@@ -320,7 +320,7 @@ const controls = [
         "question": "Are access and security events from covered systems collected and available for detection and incident response?",
         "examine": "logging configurations and recent events from the relevant sources in the central archive.",
         "gap": "Restore missing event collection and verify that responders can retrieve the events.",
-        "records": "Request the event source list, collection settings and representative archived events.",
+        "records": "Request a list of event sources and representative archived events, or findings on collection and availability for detection and response.",
         "testing": "Ask the technical team to trace a known access or security event to the archive."
       },
       {
@@ -329,7 +329,7 @@ const controls = [
         "question": "Is there a process to notify cybersecurity staff when a critical source fails to produce or retain logs as expected?",
         "examine": "monitoring rules, notification recipients and evidence of alert delivery.",
         "gap": "Establish a notification process for both collection and retention failures.",
-        "records": "Request monitoring settings and evidence that critical logging failures reach the security team.",
+        "records": "Request alert delivery results or findings on notification when critical logs stop arriving or being retained.",
         "testing": "Ask the technical team to verify alerts for missing and unretained logs in a controlled test."
       },
       {
@@ -338,7 +338,7 @@ const controls = [
         "question": "Are collected logs stored securely in a central system for at least 12 months?",
         "examine": "archive security settings, retention rules and dated records for the available period.",
         "gap": "Secure the central archive, correct retention settings and assess periods of missing logs.",
-        "records": "Request archive protections, retention settings and evidence of the available history.",
+        "records": "Request retention settings and dated evidence or assessment results covering secure central storage for at least 12 months.",
         "testing": "Ask the technical team to verify retrieval of archived events across the available retention period."
       },
       {
@@ -347,7 +347,7 @@ const controls = [
         "question": "Can only authenticated users with appropriate authorization read or modify collected logs?",
         "examine": "effective read and write permissions, authentication controls and access history.",
         "gap": "Restrict both reading and modification to authorized, authenticated users.",
-        "records": "Request log access policies, role assignments and recent access decisions.",
+        "records": "Request log permissions and access decisions or findings on authentication and authorization for log access and changes.",
         "testing": "Ask the technical team to verify that unauthorized reads and changes are denied."
       }
     ],
@@ -363,7 +363,7 @@ const controls = [
     "title": "Deny connections by default",
     "summary": "Permit connections only for explicitly allowed functions.",
     "meaning": "Deny connections to covered systems and their networks by default. Explicitly allow connections for specific functions. CISA recognizes authentication as one way to enforce this rule.",
-    "saas": "Compare the connections your tenant permits with the network rules the provider enforces. A tenant sign-in restriction alone cannot show how the hosted network handles other connections.",
+    "saas": "Review allowed tenant connections and integrations. For the hosted service and its network, look for assessment results showing that other connections are denied by default and exceptions serve specific functions. The provider can demonstrate this without sharing individual firewall rules.",
     "nist": [
       "SC-7(5)"
     ],
@@ -374,7 +374,7 @@ const controls = [
         "question": "Are connections to covered systems and their networks denied unless explicitly allowed for a specific function?",
         "examine": "effective network rules, authentication policies and the purpose of each permitted connection type.",
         "gap": "Set a default denial and remove permissions unrelated to approved functions.",
-        "records": "Request the default action, effective exceptions, their purposes and recent connection decisions.",
+        "records": "Request effective rules and connection decisions or test results covering default denial and the purpose of allowed exceptions.",
         "testing": "Ask the technical team to confirm that approved connections succeed and unapproved connections fail."
       }
     ],
@@ -390,7 +390,7 @@ const controls = [
     "title": "Identity & permissions",
     "summary": "Manage user, service and hardware identities and restrict permitted actions.",
     "meaning": "Manage identities and credentials across the organization. Keep the attributes needed to enforce Section II safeguards and restrict each identity to authorized transactions and functions. Section I.B also covers physical access.",
-    "saas": "Compare your identity groups with effective tenant roles and delegated support privileges. For provider-managed facilities, look for evidence of how the provider limits physical access to the covered systems.",
+    "saas": "Compare tenant roles and service identities with their actual permissions. Use provider assessment results for privileged support access and physical security at the facilities in scope. Check whether the restrictions address covered persons and countries of concern.",
     "nist": [
       "IA-4",
       "AC-3"
@@ -402,7 +402,7 @@ const controls = [
         "question": "Does the organization issue and manage identities and credentials for authorized users, services and hardware?",
         "examine": "identity records, credential assignments and lifecycle changes for people, services and hardware.",
         "gap": "Bring unmanaged identities and credentials under organizational control and remove unauthorized assignments.",
-        "records": "Request identity and credential records covering users, services and hardware."
+        "records": "Request identity and credential records or assessment results covering users, services and hardware."
       },
       {
         "ref": "I.B.5",
@@ -426,9 +426,9 @@ const controls = [
         "ref": "I.B",
         "title": "Physical and logical access",
         "question": "Do physical and logical controls prevent covered persons and countries of concern from accessing covered data in ways Section II forbids?",
-        "examine": "physical access permissions, administrative access paths and safeguards protecting the relevant systems and equipment.",
+        "examine": "physical and logical access controls or assessment findings covering the relevant facilities, systems and administrative access paths.",
         "gap": "Restrict the exposed access paths and verify that the safeguards prevent prohibited access.",
-        "records": "Request facility access records and logical access controls for the affected systems, networks and equipment.",
+        "records": "Request relevant access records or assessment results covering physical and logical restrictions at the facilities in scope.",
         "testing": "Ask the technical team to verify the unresolved access restrictions with the responsible operators."
       }
     ],
@@ -487,7 +487,7 @@ const controls = [
     "title": "Data minimization & masking",
     "summary": "Reduce collection, limit linkability and prevent identification before access.",
     "meaning": "When relying on minimization and masking, reduce the need to collect covered data and obscure it before access. Apply the retention policy, identity protections and Section I safeguards below. Aggregated data also has a minimum record count.",
-    "saas": "Check whether masking happens before data reaches provider personnel who are covered persons. Look for unmasked copies in support tools, exports and backups, and check how provider retention settings affect deletion.",
+    "saas": "Check what your tenant collects, displays and exports. Use service documentation and assessment results to trace masking and deletion in support tools, backups and restores. Confirm when protection takes effect relative to access by covered persons or countries of concern.",
     "nist": [
       "SI-12",
       "SI-19"
@@ -551,7 +551,7 @@ const controls = [
     "title": "Encryption & key management",
     "summary": "Protect stored and transmitted data and restrict key storage and access.",
     "meaning": "When relying on encryption, protect every type of covered data in transit and storage. CISA requires confidentiality and integrity. U.S. government-approved methods meet its standard, and other methods may also qualify. Where TLS is used, version 1.2 or later is required.",
-    "saas": "Check where the provider stores keys and recovery copies, and who can use them. Even with customer-managed keys, verify whether support or recovery workflows can expose readable data.",
+    "saas": "Check tenant encryption settings and the provider’s key management assessment. Look for evidence of key separation, storage outside countries of concern (including recovery copies) and restrictions on key access by covered persons. Never request key material.",
     "nist": [
       "SC-12",
       "SC-13"
@@ -588,7 +588,7 @@ const controls = [
         "question": "Are all physical and virtual copies of the keys stored outside countries of concern?",
         "examine": "key storage regions, replicas and recovery locations.",
         "gap": "Remove key storage from countries of concern and verify the remaining locations.",
-        "records": "Request current key storage, replication and backup locations."
+        "records": "Request storage, replication and backup regions or an assessment addressing the locations of all key copies."
       },
       {
         "ref": "II.B.2.c",
@@ -655,7 +655,7 @@ const controls = [
     "title": "Deny access to covered data",
     "summary": "Use identity and access controls to deny covered parties access to covered data.",
     "meaning": "When relying on access denial, configure identity and access controls across all covered systems so covered persons and countries of concern have no authorized access to covered data. A person may be able to sign in without permission to read the underlying records.",
-    "saas": "Check whether provider support staff can assume a tenant role, export records through an API or restore a backup outside the usual access restrictions. Verify that covered persons cannot obtain authorized access through those routes.",
+    "saas": "Review tenant permissions, integrations and exports. Use provider assessment results for support access, role delegation and restores. Check that none of these routes authorize covered persons or countries of concern to access covered data.",
     "nist": [
       "AC-3",
       "AC-6"
@@ -667,7 +667,7 @@ const controls = [
         "question": "Across all covered systems, do identity and access controls prevent covered persons and countries of concern from receiving authorized access to covered data?",
         "examine": "effective permissions, inherited roles, service accounts and recorded access decisions for each relevant path.",
         "gap": "Remove any authorizations that permit covered parties to access covered data and verify the corrected permissions.",
-        "records": "Request effective permissions and access decision records covering relevant roles and systems.",
+        "records": "Request access decisions or assessment results addressing covered persons and countries of concern across the relevant access paths.",
         "testing": "Ask the technical team to confirm access denial for relevant paths with approved test accounts and synthetic records."
       }
     ],
