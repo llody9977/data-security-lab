@@ -23,7 +23,7 @@ async function test() {
   ]);
   const url = first[0].toString().trim().split(' ').pop();
   assert.equal(url, 'http://127.0.0.1:'+(process.env.PORT||4197)+'/data-security-lab/');
-  const assets = ['', 'cisa/', 'lab.wasm', 'wasm_exec.js', 'go-LICENSE.txt', 'mark.svg',
+  const assets = ['', 'cisa/', 'doj/', 'lab.wasm', 'wasm_exec.js', 'go-LICENSE.txt', 'mark.svg',
     'diagram.svg','base.js','style.css','explorer.js','cisa/content.js','cisa/verification.js','cisa/controls.js'];
   for (const asset of assets) {
     const r = await fetch(url+asset, {signal:AbortSignal.timeout(3000)});
@@ -36,10 +36,14 @@ async function test() {
       assert.equal(WebAssembly.validate(bytes),true);
     }
     if (!asset) assert.match(bytes.toString(),/Access to non-covered data only/);
+    if(asset==='doj/'||asset==='cisa/'){
+      assert.ok(bytes.toString().includes('data-page="'+asset.slice(0,-1)+'"'));
+      assert.match(bytes.toString(),/src="\.\.\/cisa\/controls\.js"/);
+    }
   }
   assert.equal((await fetch(url+'engine.go')).status,404);
   assert.equal((await fetch(url,{method:'POST'})).status,405);
-  console.log('Both pages and all '+(assets.length-2)+' assets match the local build.');
+  console.log('All three pages and '+(assets.length-3)+' assets match the local build.');
   if (serving) console.log('Serving '+url);
 }
 test().catch(error=>{

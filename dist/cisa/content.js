@@ -389,7 +389,7 @@ const controls = [
     "id": "I.B.5",
     "title": "Identity & permissions",
     "summary": "Manage user, service and hardware identities and restrict permitted actions.",
-    "meaning": "Manage identities and credentials across the organization. Keep the attributes needed to enforce Section II safeguards and restrict each identity to authorized transactions and functions. Section I.B also covers physical access.",
+    "meaning": "Manage identities and credentials across the organization. Use identity attributes to restrict what users, services and hardware can do. Consider both system permissions and physical access to facilities and equipment.",
     "saas": "Compare tenant roles and service identities with their actual permissions. Use provider assessment results for privileged support access and physical security at the facilities in scope. Check whether the restrictions address covered persons and countries of concern.",
     "nist": [
       "IA-4",
@@ -407,8 +407,8 @@ const controls = [
       {
         "ref": "I.B.5",
         "title": "Identity attributes",
-        "question": "Are sufficient identity attributes available to enforce Section II restrictions for covered persons and countries of concern?",
-        "examine": "how identity information feeds decisions about access to covered data.",
+        "question": "Do access controls have enough identity information to apply the data restrictions for covered persons and countries of concern?",
+        "examine": "which identity attributes drive access decisions and how they restrict what a user or service can read, decrypt or export.",
         "gap": "Supply the missing attributes and verify that the access controls use them correctly.",
         "records": "Request the relevant attribute mappings and access decision records.",
         "testing": "Ask the technical team to verify that the relevant identity attributes trigger the intended data restrictions."
@@ -425,8 +425,8 @@ const controls = [
       {
         "ref": "I.B",
         "title": "Physical and logical access",
-        "question": "Do physical and logical controls prevent covered persons and countries of concern from accessing covered data in ways Section II forbids?",
-        "examine": "physical and logical access controls or assessment findings covering the relevant facilities, systems and administrative access paths.",
+        "question": "Do physical and logical controls prevent covered persons or countries of concern from accessing covered data that is identifiable, linkable, unencrypted or decryptable using commonly available technology?",
+        "examine": "whether access to facilities, equipment, administrator tools or backups could expose data in any of these forms. Check effective permissions or relevant assessment results.",
         "gap": "Restrict the exposed access paths and verify that the safeguards prevent prohibited access.",
         "records": "Request relevant access records or assessment results covering physical and logical restrictions at the facilities in scope.",
         "testing": "Ask the technical team to verify the unresolved access restrictions with the responsible operators."
@@ -443,7 +443,7 @@ const controls = [
     "id": "I.C",
     "title": "Internal data risk assessment",
     "summary": "Assess disclosure, potential harm and the combined effect of Section II safeguards.",
-    "meaning": "Assess how the Section II safeguards work together and include a mitigation strategy. CISA recommends annual review and updates as appropriate. The assessment is required. CISA does not require a separate written report under I.C. DOJ recordkeeping duties still apply.",
+    "meaning": "Assess how likely disclosure and harm are for this transaction. Explain how the safeguards work together to prevent access and include a mitigation strategy. CISA requires the assessment and recommends annual review and updates as appropriate. I.C does not require a written report. Separate DOJ recordkeeping duties still apply.",
     "nist": [
       "RA-3",
       "RA-7"
@@ -452,7 +452,7 @@ const controls = [
       {
         "ref": "I.C",
         "title": "Disclosure and harm",
-        "question": "Does the assessment consider the likelihood of disclosure and harm, possible misuse and consequences for this transaction and data?",
+        "question": "Does the assessment consider both how likely disclosure is and how likely it is to cause harm, including possible misuse and consequences?",
         "examine": "the analysis of the data, transaction and credible misuse scenarios through a walkthrough or existing materials.",
         "gap": "Assess the missing disclosure and harm scenarios and their consequences.",
         "records": "Request a walkthrough of the assessment and available evidence of the scenarios considered."

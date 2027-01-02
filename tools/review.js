@@ -1,28 +1,27 @@
-// In the portable file, keep both views mounted so selections survive a switch.
-function isControlRoute(){
- return ['#cisa','#verification'].includes(location.hash)||!!findControl(routeId());
-}
+// Both requirement tabs share the reader in the single-file offline build.
 function showPage(){
- const isCisa=isControlRoute(), active=isCisa?'cisa':'explorer';
- const changed=document.body.dataset.page!==active;
+ if(location.hash==='#requirements-title')return;
+ const requested=findControl(routeId());
+ const active=requested?tabOf(requested):'explorer';
+ const previous=document.body.dataset.page;
  document.body.dataset.page=active;
- $('#cisa').hidden=!isCisa;
- $('#explorer').hidden=isCisa;
- $('.skip').href='#'+active;
- const title=$('#'+active+' h1');
- document.title=title.textContent+' · Data Security Lab';
- for(const a of $$('nav a')){
-  if(a.hash==='#'+active)a.setAttribute('aria-current','page');
-  else a.removeAttribute('aria-current');
+ $('#cisa').hidden=!requested;
+ $('#explorer').hidden=!!requested;
+ $('.skip').href=requested?'#requirements-title':'#explorer';
+ if(requested){
+  if(current!==requested)selectControl(requested);
+  else if(previous!==active)renderCatalogue();
+ }else{
+  markTab(active);
+  document.title=$('#explorer h1').textContent+' · Data Security Lab';
  }
- if(changed){
+ if(previous!==active){
   $('dialog')?.close();
+  const title=$(requested?'#requirements-title':'#explorer h1');
   title.tabIndex=-1;
   title.focus({preventScroll:true});
   window.scrollTo(0,0);
  }
- const requested=findControl(routeId());
- if(requested&&requested!==current)selectControl(requested);
 }
 window.addEventListener('hashchange',showPage);
 showPage();

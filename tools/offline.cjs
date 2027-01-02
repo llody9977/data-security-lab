@@ -1,5 +1,5 @@
 'use strict';
-// Bundle the same two views with the Go decision table. No server, fetch, or
+// Bundle all three tabs with the Go decision table. No server, fetch, or
 // WebAssembly support is needed to review the file locally.
 const fs=require('node:fs'), path=require('node:path');
 const assert=require('node:assert/strict');
@@ -41,7 +41,7 @@ fs.mkdirSync(path.join(cwd,'review'),{recursive:true});
 fs.writeFileSync(path.join(cwd,'review','data-security-lab.html'),html);
 console.log('Built review/data-security-lab.html');
 // Direct entry points use the same application, including the review state logic.
-for(const [file,route] of [['cisa-requirements.html','introduction'],['asset-inventory.html','I.A.1']]){
+for(const [file,route] of [['cisa-requirements.html','introduction'],['asset-inventory.html','I.A.1'],['doj-requirements.html','doj']]){
  fs.writeFileSync(path.join(cwd,'review',file),
   html.replace('<body data-page="explorer">','<body data-page="explorer" data-start="'+route+'">'));
  console.log('Built review/'+file);

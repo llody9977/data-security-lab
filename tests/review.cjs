@@ -15,6 +15,9 @@ assert.equal(preview.replace(' data-start="I.A.1"', ''), html, 'Inventory previe
 const cisaPreview=read('review/cisa-requirements.html').toString().replaceAll('\r\n','\n');
 assert.match(cisaPreview,/<body data-page="explorer" data-start="introduction">/);
 assert.equal(cisaPreview.replace(' data-start="introduction"',''),html,'Introduction uses the same application');
+const dojPreview=read('review/doj-requirements.html').toString().replaceAll('\r\n','\n');
+assert.equal(dojPreview.replace(' data-start="doj"',''),html,'DOJ preview uses the same application');
+assert.ok(dojPreview.includes('data-start="doj"'));
 const blocks = [...html.matchAll(/<(style|script)>([\s\S]*?)<\/\1>/g)];
 assert.deepEqual(blocks.map(m => m[1]), ['style', 'script']);
 for (const [, tag, content] of blocks) {
@@ -45,17 +48,18 @@ for (const file of ['base.js', 'explorer.js', 'cisa/controls.js', 'cisa/verifica
   assert.ok(script.includes(read('dist/' + file).toString().replaceAll('\r\n', '\n')), 'Stale ' + file);
 }
 
-// Supply only the controls read by the two views and their event handlers.
-function review(start) {
+// Supply only the controls read by the views and their event handlers.
+function review(start,web=false) {
   const nodes = new Map();
   function element() {
     const handlers = {};
     return {
       dataset: {}, value: '', children: [], hidden:false, disabled:false,
       addEventListener(type, cb) { (handlers[type] ??= []).push(cb); },
-      fire(type, target=this) { for (const f of handlers[type] || []) f({target,currentTarget:this}); },
+      dispatch(type,event) { for(const f of handlers[type] || []) f(event); },
+      fire(type, target=this) { this.dispatch(type,{target,currentTarget:this}); },
       add(option) { this.children.push(option); this.lastElementChild = option; },
-      setAttribute() {}, removeAttribute() {}, append() {}, focus() {}, close() {},
+      setAttribute(key,val) {this[key]=val;}, removeAttribute(key) {delete this[key];}, append() {}, focus() {}, close() {},
       scrollIntoView() {}, getBoundingClientRect() { return {top:0}; }
     };
   }
@@ -87,36 +91,101 @@ function review(start) {
    });
   }
   trackMarkup(node('#explanation'));
+  const tabs=['explorer','cisa','doj'].map(tab=>Object.assign(element(),{dataset:{tab}}));
   const doc = Object.assign(element(), {
-    body: Object.assign(element(), {dataset:{page:'explorer',start}}),
+    body: Object.assign(element(), {dataset:{page:web?'cisa':'explorer',start}}),
     createElement:element,
     querySelector:sel => ['#facts input:checked','input:checked'].includes(sel) ? selected : node(sel),
     querySelectorAll(sel) {
+      if(sel==='nav a')return tabs;
       return [];
     }
   });
   node('#separate-duties').querySelector = node;
+  const location=new URL('https://example.org/data-security-lab/cisa/'+(web?'#202.1101':''));
+  const go=(_state,_name,path)=>{location.href=new URL(path,location.href).href;};
   const scope = Object.assign(element(), {
-    document:doc, location:{hash:''}, scrollTo() {}, matchMedia:() => ({matches:false}),
+    document:doc,location,history:{pushState:go,replaceState:go},scrollTo() {},matchMedia:()=>({matches:false}),
     Option:class { constructor(text, value) { this.text = text; this.value = value; } }
   });
   scope.window = scope;
-  vm.runInNewContext(script, scope, {codeGeneration:{strings:false, wasm:false}, timeout:3000});
+  const source=web?['base.js','cisa/content.js','cisa/verification.js','cisa/controls.js'].map(file=>read('dist/'+file).toString()).join('\n'):script;
+  vm.runInNewContext(source, scope, {codeGeneration:{strings:false, wasm:false}, timeout:3000});
   const navigate = hash => {scope.location.hash = hash; scope.fire('hashchange');};
+  const active=()=>tabs.filter(t=>t['aria-current']==='page').map(t=>t.dataset.tab);
+  const menuIds=()=>[...node('#catalogue').innerHTML.matchAll(/href="#([^"]+)"/g)].map(m=>m[1]);
+  const dojIds=['202.1001','202.1002','202.1101','202.1103'];
+  function checkDoj(){
+    const panel=node('#explanation').text;
+    assert.deepEqual(active(),['doj']);
+    assert.equal(node('#requirements-title').textContent,'DOJ requirements');
+    assert.equal(node('#separate-duties').hidden,false);
+    assert.equal(node('#control-scope').hidden,true);
+    assert.deepEqual(menuIds(),['doj',...dojIds]);
+    for(const id of dojIds)assert.ok(panel.includes('href="#'+id+'"'));
+    for(const text of ['Annual duties and retention periods','10 years after each transaction','preceding 12 months','March 1','§ 202.1002(e)(5)'])assert.ok(panel.includes(text),text);
+  }
+  if(web){
+    assert.equal(location.pathname,'/data-security-lab/doj/');
+    assert.equal(location.hash,'#202.1101');
+    assert.deepEqual(active(),['doj']);
+    assert.match(node('#explanation').text,/Transaction records/);
+    function follow(tab,hash=''){
+      const a={origin:location.origin,dataset:{tab},hash};
+      const event={button:0,target:{closest:sel=>sel==='a'?a:null},preventDefault(){this.defaultPrevented=true;}};
+      doc.dispatch('click',event);
+      assert.ok(event.defaultPrevented);
+    }
+    node('#review-q1-met').onchange({target:{checked:true}});
+    follow('cisa');
+    checkIntro();
+    follow(undefined,'#I.C');
+    assert.equal(location.hash,'#I.C');
+    assert.match(node('#explanation').text,/risk-guide" open/);
+    follow('doj');
+    checkDoj();
+    assert.equal(location.pathname,'/data-security-lab/doj/');
+    go(null,'','../cisa/#I.C');scope.fire('popstate');
+    assert.deepEqual(active(),['cisa']);
+    follow(undefined,'#202.1101');
+    assert.equal(location.pathname,'/data-security-lab/doj/');
+    assert.match(node('#control-review').text,/value="met" checked/);
+    console.log('Passed live route simulation, legacy bookmarks, cross-tab state and history.');
+    return;
+  }
+  if(start==='doj'){
+    checkDoj();
+    navigate('#explorer');
+    assert.deepEqual(active(),['explorer']);
+    navigate('');
+    checkDoj();
+    return;
+  }
   function checkIntro(){
     const page=node('#explanation').text;
-    assert.equal(node('#explorer').hidden,true);
-    assert.equal(node('#cisa').hidden,false);
+    assert.deepEqual(active(),['cisa']);
+    assert.equal(node('#separate-duties').hidden,true);
+    assert.equal(node('#control-scope').hidden,false);
+    if(!web){
+      assert.equal(node('#explorer').hidden,true);
+      assert.equal(node('#cisa').hidden,false);
+    }
     assert.match(page,/<h2>Security verification methodology<\/h2>/);
     const intro=page.split('<h3>How to gather evidence</h3>')[0];
     assert.ok(intro.includes('CISA’s security requirements define what to verify'));
     assert.ok(intro.includes('Neither DOJ nor CISA requires this particular methodology'));
     assert.ok(intro.includes('organization-specific controls outside SP 800-53'));
     assert.match(page,/When does a SaaS arrangement fall in scope\?/);
+    assert.match(page,/January 2025 CISA edition/);
+    assert.match(page,/Annual reviews and log retention/);
+    assert.doesNotMatch(page,/href="#202\./);
+    for(const id of ['I.A.7','I.C','II.A','I.B.3']){
+      assert.ok(page.includes('href="#'+id+'"'),id);
+    }
     assert.match(page,/How do I verify provider-managed controls\?/);
     assert.match(page,/§ 3\.2\.3\.6 · External systems/);
     assert.match(page,/contractual promise or certificate alone cannot prove performance/);
-    assert.match(page,/href="#explorer">transaction explorer/);
+    if(!web)assert.match(page,/href="#explorer">transaction explorer/);
     assert.match(intro,/href="https:\/\/nvlpubs\.nist\.gov\/nistpubs\/SpecialPublications\/NIST\.SP\.800-53Ar5\.pdf#page=40"[^>]*>§ 3\.2\.4<\/a>/);
     for(const phrase of ['How to gather evidence','What to select','Records confirm it','Insufficient evidence',
       'Examine','Interview','Test','Satisfied (S)','Other than satisfied (O)','shared screen','walkthrough',
@@ -124,7 +193,7 @@ function review(start) {
       'NIST SP 800-53A Rev. 5','NIST SP 800-37 Rev. 2','§ 3.2.3.1','§ 3.2.3.5','DOJ guide, IV.D',
       'Mandatory','Conditional','Optional recommendation','Choice of safeguards','Issue management and risk acceptance',
       'does not prescribe this form','Risk acceptance cannot waive','local guidance','independent audit',
-      '§ 3.2.4 · Organization-specific controls','§ 202.1002(e)(5)','§ 202.401(c)(2)'])assert.ok(page.includes(phrase),phrase);
+      '§ 3.2.4 · Organization-specific controls','§ 202.401(c)(2)'])assert.ok(page.includes(phrase),phrase);
     assert.doesNotMatch(page,/Not required|Choose coverage|What remains unresolved|Test results reviewed|Review incomplete/);
     assert.match(page,/href="#I\.A\.1"/);
     assert.doesNotMatch(page,/id="control-review"|data-mode=/);
@@ -377,7 +446,17 @@ function review(start) {
   checkIntro();
   const [first,...ids] = [...node('#catalogue').innerHTML.matchAll(/href="#([^"]+)"/g)].map(m => m[1]);
   assert.equal(first,'introduction');
-  assert.equal(new Set(ids).size, 21);
+  assert.equal(new Set(ids).size,17);
+  assert.ok(ids.every(id=>!id.startsWith('202.')));
+  navigate('#doj');
+  checkDoj();
+  node('#query').value='202.1101';
+  node('#query').fire('input');
+  assert.deepEqual(menuIds(),['202.1101']);
+  navigate('#cisa');
+  assert.equal(node('#query').value,'');
+  checkIntro();
+  ids.push(...dojIds);
   navigate('#I.A.6');
   assert.match(node('#explanation').text,/Hardware &amp; software allowlist/);
   assert.match(node('#explanation').text,/assessment results covering pre-deployment approvals/);
@@ -392,9 +471,9 @@ function review(start) {
   assert.match(kevView(),/internet-facing during the review period/);
   assert.match(kevView(),/even if an internal app had a KEV/);
   assert.doesNotMatch(kevView(),/review-q1-met/);
-  mark('scope-unknown');
-  assert.match(kevView(),/Additional evidence needed/);
-  assert.doesNotMatch(kevView(),/Does not apply|All applicable checks satisfied/);
+  assert.match(kevView(),/If you’re unsure, leave this unanswered/);
+  assert.deepEqual([...kevView().matchAll(/id="review-scope-(\w+)" type="radio"/g)].map(m=>m[1]),['yes','no']);
+  assert.doesNotMatch(kevView(),/Insufficient evidence|Additional evidence needed|Does not apply|All applicable checks satisfied/);
   mark('scope-no');
   assert.equal((kevView().match(/Does not apply · No internet exposure/g)||[]).length,3);
   assert.match(kevView(),/I\.A\.3, I\.A\.3\.a and I\.A\.3\.b do not apply/);
@@ -402,6 +481,7 @@ function review(start) {
   assert.doesNotMatch(kevView(),/Satisfied \(S\)|review-q[123]-met/);
   mark('scope-yes');
   assert.match(kevView(),/0 of 3 reviewed/);
+  assert.match(kevView(),/Insufficient evidence/);
   assert.doesNotMatch(kevView(),/review-q1-excluded/);
   assert.match(kevView(),/Patching was feasible in every case/);
   mark('q2-excluded');
@@ -437,6 +517,15 @@ function review(start) {
   assert.doesNotMatch(kevView(),/Remediation issue draft|value="met" checked/);
   node('#review-clear').onclick();
   assert.doesNotMatch(kevView(),/review-q1-met|value="yes" checked/);
+  navigate('#I.B.5');
+  assert.doesNotMatch(node('#control-review').text,/Section II/);
+  assert.match(node('#control-review').text,/identifiable, linkable, unencrypted or decryptable using commonly available technology/);
+  node('#query').value='PRAM';
+  node('#query').fire('input');
+  assert.match(node('#catalogue').innerHTML,/href="#I\.C"/);
+  navigate('#I.C');
+  const risk=node('#explanation').text;
+  for(const phrase of ['Map the transaction','Assess disclosure and harm','Evaluate the safeguards together','Explain the mitigation strategy','DOJ guide IV.B.1.i','NIST PRAM worksheets','ID.RA-P1, P3, P4 and P5','does not require a written report'])assert.ok(risk.includes(phrase),phrase);
   node('#query').value='allowlist';
   node('#query').fire('input');
   assert.match(node('#catalogue').innerHTML,/href="#I\.A\.6"/);
@@ -464,13 +553,17 @@ function review(start) {
     const hosted=saasIds.includes(id)||id==='I.A.6';
     assert.equal(detail.includes('CA-2(3) · External assessments'),hosted,id);
     assert.equal(detail.includes('§ 3.2.3.6 · External systems'),hosted,id);
-    assert.match(detail,/href="#introduction"/);
     assert.match(detail,/id="control-review"/);
     if(id.startsWith('202.')){
       assert.match(detail,/Compliance verification/);
+      assert.match(detail,/href="#doj"/);
+      assert.deepEqual(active(),['doj']);
+      if(id==='202.1101')assert.match(detail,/§ 202\.1002\(e\)\(3\)–\(4\)/);
       assert.ok(detail.includes('section-'+id));
       assert.doesNotMatch(form,/technical testing|What’s missing/i);
     }else{
+      assert.match(detail,/href="#introduction"/);
+      assert.deepEqual(active(),['cisa']);
       assert.match(detail,/Security verification/);
       assert.match(detail,/Related NIST SP 800-53 Rev. 5/);
       assert.match(detail,/CISA cites/);
@@ -505,6 +598,7 @@ function review(start) {
   }
   assert.equal(notes.size,saasIds.length);
   assert.equal(total,53);
+  navigate('#202.1101');
   node('#more-verify').onclick();
   assert.equal(node('#separate-duties').open, true);
   navigate('#explorer');
@@ -523,6 +617,8 @@ function review(start) {
 }
 
 async function compare() {
+  review(undefined,true);
+  review('doj');
   review('introduction');
   review('I.A.1');
   const offline = review();

@@ -3,7 +3,7 @@
 [![Tests and Pages](https://github.com/llody9977/data-security-lab/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/llody9977/data-security-lab/actions/workflows/pages.yml)
 [![Security scan](https://github.com/llody9977/data-security-lab/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/llody9977/data-security-lab/actions/workflows/security.yml)
 
-[Transaction explorer](https://llody9977.github.io/data-security-lab/) · [CISA requirements](https://llody9977.github.io/data-security-lab/cisa/#introduction) · [Asset inventory](https://llody9977.github.io/data-security-lab/cisa/#I.A.1)
+[Transaction explorer](https://llody9977.github.io/data-security-lab/) · [CISA requirements](https://llody9977.github.io/data-security-lab/cisa/) · [DOJ requirements](https://llody9977.github.io/data-security-lab/doj/) · [Data risk assessment](https://llody9977.github.io/data-security-lab/cisa/#I.C)
 
 The explorer screens one hypothetical arrangement at a time under the U.S. Department of Justice Data Security Program. It does not collect data, approve transactions or certify compliance.
 
@@ -17,7 +17,7 @@ Security scans run on pull requests to `main`, on pushes to `main` and daily at 
 
 Run the [build and checks](#build-and-check) to generate the offline files.
 
-Open `review/cisa-requirements.html` in a browser to start with the methodology, or `review/asset-inventory.html` for I.A.1. Both files contain the full catalogue and work without a server. The 17 CISA entries and four related DOJ duties contain 53 review questions. The introduction explains SaaS scope. Individual entries include a SaaS note where provider involvement changes the evidence to examine.
+Open `review/cisa-requirements.html` for the security methodology, `review/asset-inventory.html` for I.A.1 or `review/doj-requirements.html` for annual duties and retention periods. All files work without a server. The CISA tab has 17 entries, including a practical guide to the internal data risk assessment in I.C. The DOJ tab covers four selected Part 202 obligations. Together they contain 53 review questions. Switching between the two tabs preserves answers until reload. Existing links such as `cisa/#202.1101` open the corresponding DOJ entry.
 
 Moving between requirements and **Introduction** in one tab preserves your answers. **Clear** reopens one question. **Reset review** clears just the current entry. Reloading clears all answers.
 
@@ -45,7 +45,9 @@ Record the system, period, coverage, evidence, limitations and selection rationa
 
 Choose what the evidence demonstrates. Leave unfinished questions blank. For conditional checks, **Does not apply** records a scope decision without an S or O finding. Document the reason separately. Leave unused Section II safeguards blank and verify the combined protection under I.C. Annual cloud reporting applies only when the conditions in § 202.1103 are met.
 
-For [I.A.3](https://llody9977.github.io/data-security-lab/cisa/#I.A.3), check internet exposure across the review period, including provider-managed components. The lab marks all three checks inapplicable only when the evidence establishes no exposure. If exposure is unknown, request records. For an internet-facing covered system, compare historical KEV records with asset versions, priorities and dated remediation evidence. A current scan alone cannot establish whether the 45-day deadline was met.
+For [I.A.3](https://llody9977.github.io/data-security-lab/cisa/#I.A.3), check internet exposure across the review period, including provider-managed components. Choose Yes or No. If exposure is uncertain, leave the first question unanswered while you request records. The lab marks all three checks inapplicable only when the evidence establishes no exposure. For an internet-facing covered system, compare historical KEV records with asset versions, priorities and dated remediation evidence. A current scan alone cannot establish whether the 45-day deadline was met.
+
+The internal data risk assessment under CISA I.C is a security requirement. The lab adapts [NIST PRAM](https://www.nist.gov/itl/applied-cybersecurity/privacy-engineering/collaboration-space/privacy-risk-assessment/tools) and the [NIST Privacy Framework](https://nvlpubs.nist.gov/nistpubs/CSWP/NIST.CSWP.01162020.pdf#page=25) to guide the assessment. A separate written assessment is optional under I.C. DOJ audit and recordkeeping duties remain separate. The annual independent audit examines both relevant records and security requirements under [28 CFR § 202.1002(e)](https://www.ecfr.gov/current/title-28/chapter-I/part-202/subpart-J/section-202.1002).
 
 An internal-only KEV does not trigger I.A.3, I.A.3.a or I.A.3.b. For a mixed system, assess the internet-facing components. If there were **No in-scope KEVs in period**, the lab leaves timing unverified and skips I.A.3.a. If patching was feasible for every applicable KEV, only I.A.3.a is excluded. Assess the process in I.A.3.b whenever there was internet exposure, regardless of case count. If history is missing, choose **Insufficient evidence**. These are local review decisions based on [CISA I.A.3](https://www.cisa.gov/sites/default/files/2025-01/Security_Requirements_for_Restricted_Transaction-EO_14117_Implementation508.pdf#page=3) and the [final notice](https://www.govinfo.gov/content/pkg/FR-2025-01-08/html/2024-31479.htm).
 
@@ -61,7 +63,7 @@ Under [28 CFR § 202.401(a) and (c)(2)](https://www.ecfr.gov/current/title-28/ch
 
 The local page relies on your observations. It cannot inspect systems, certify compliance, send testing requests, submit a ticket or approve risk. Record decisions in the approved system before reloading.
 
-Open `review/data-security-lab.html` in a browser with JavaScript enabled. Both views work without a server. Only the source links require internet access.
+Open `review/data-security-lab.html` in a browser with JavaScript enabled. All three tabs work without a server. Only the source links require internet access.
 
 The opening example is **IT support engineer**. Keep the employee, workflow and agreement fixed. Change the answer to **What prevents access to covered data?**
 

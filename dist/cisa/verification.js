@@ -11,7 +11,7 @@ function createReview(control){
  const reasons=followUps;
  const kev=control.id==='I.A.3';
  const provider=Boolean(control.saas)||control.id==='I.A.6';
- const exposureOptions={yes:'Yes',no:'No',unknown:'Insufficient evidence'};
+ const exposureOptions={yes:'Yes',no:'No'};
  const initial=()=>({...Object.fromEntries(keys.map(key=>[key,'pending'])),...(kev?{exposure:''}:{})});
  const isDuty=control.id.startsWith('202.');
  const actions={
@@ -60,7 +60,7 @@ function createReview(control){
   const failures=keys.filter(key=>state[key].main==='gap');
   const excluded=withCode('excluded');
   const count=keys.length-withCode('pending').length;
-  const code=exposure==='unknown'?'records':failures.length?'gap':['testing','records','limited','pending'].find(c=>withCode(c).length)||
+  const code=failures.length?'gap':['testing','records','limited','pending'].find(c=>withCode(c).length)||
     (excluded.length===keys.length?'excluded':noCases?'noCases':'met');
   const title={
    pending:'Review in progress',met:keys.length===1?'Check satisfied':'All applicable checks satisfied',
@@ -84,14 +84,13 @@ function createReview(control){
  }
  function result(review){
   const {state,failures,excluded,count,code,title,exposure,noCases}=assess(review);
-  if(!count&&exposure!=='unknown')return '';
+  if(!count)return '';
   const rows=[];
   if(failures.length)rows.push(isDuty?
    'Escalate to Legal and Compliance to assess the impact on authorization, outstanding duties and any missed deadlines. A corrective action plan does not waive a legal duty.':
    'Escalate to Legal and Compliance. Unless separately authorized, do not start or continue the affected restricted activity while a mandatory requirement is unmet. Risk acceptance cannot waive it.');
   if(code==='met')rows.push('Keep the evidence, scope and rationale. Monitor changes and refer any residual risk to the authorized risk owner.');
-  if(exposure==='unknown')rows.push('Confirm exposure using deployment records, network diagrams or a provider assessment for the period. Applicability stays open for all three checks.');
-  else if(exposure==='no')rows.push('Document the period and evidence that the covered system remained internal. A KEV confined to an internal component does not trigger these checks. Handle it through your vulnerability management process. No finding is issued.');
+  if(exposure==='no')rows.push('Document the period and evidence that the covered system remained internal. A KEV confined to an internal component does not trigger these checks. Handle it through your vulnerability management process. No finding is issued.');
   else if(noCases)rows.push('I.A.3 applies. The period had no KEVs affecting internet-facing components, so the 45-day deadline could not be tested. I.A.3.a had no trigger. I.A.3.b still applies.');
   else if(kev&&excluded.includes('q2'))rows.push('Only I.A.3.a is excluded. Record why patching was feasible for every applicable KEV. This gives no finding on compensating safeguards. The deadline and I.A.3.b still apply.');
   else if(excluded.length)rows.push('Document why the condition does not apply for '+excluded.map(key=>esc(items[key].title)).join(', ')+'. These checks have no finding.');
@@ -106,7 +105,7 @@ function createReview(control){
    }
   }
   const remaining=keys.filter(key=>state[key].code==='pending');
-  if(remaining.length&&exposure!=='unknown')rows.push('Still to review — '+remaining.map(key=>esc(items[key].title)).join(', ')+'.');
+  if(remaining.length)rows.push('Still to review — '+remaining.map(key=>esc(items[key].title)).join(', ')+'.');
   return `<div class="inv-result inv-${code}"><strong class="inv-status">${title}</strong>
     ${rows.map(row=>`<p>${row}</p>`).join('')}
     ${failures.length?issueDraft(failures,state):''}
@@ -126,8 +125,8 @@ function createReview(control){
   const {state,count,scopeOnly,exposure,noCases}=assess(review);
   const scope=kev?`<fieldset class="inv-scope" aria-describedby="review-scope-help">
     <legend>Was any part of the covered system internet-facing during the review period?</legend>
-    <p class="inv-evidence" id="review-scope-help">Include gateways, temporary public endpoints and hosted components within the covered system. Choose <strong>No</strong> only if all components remained internal. This excludes I.A.3, I.A.3.a and I.A.3.b even if an internal app had a KEV.</p>
-    <div class="inv-options">${radios('review-scope','exposure',exposureOptions,exposure)}</div>
+    <p class="inv-evidence" id="review-scope-help">Include gateways, temporary public endpoints and hosted components. If you’re unsure, leave this unanswered while you check network or provider records. Choose <strong>No</strong> only if the entire system remained internal. This excludes all three checks even if an internal app had a KEV.</p>
+    <div class="inv-options inv-conditional">${radios('review-scope','exposure',exposureOptions,exposure)}</div>
    </fieldset>`:'';
   const rows=keys.map(key=>{
    const item=items[key],id='review-'+key,{code,main}=state[key];

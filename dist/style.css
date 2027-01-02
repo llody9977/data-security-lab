@@ -148,6 +148,17 @@ dialog{background:white;padding:0;width:min(620px,93%);max-height:86dvh;color:va
 .methodology .refline a{text-decoration:underline}
 .methodology .cta{margin:4px 0 18px;text-align:center}
 .reader.methodology .reader-top .refline{padding:0}
+.duties small{display:block;color:#586b87;font-size:.81rem;margin-top:3px;font-weight:500}
+.duties a,.methodology .method-tip a{text-decoration:underline}
+.security-reader .risk-guide{border:1px solid #cedfef;border-radius:12px;padding:0 17px;margin:2px 0 22px;background:#f7fbff}
+.security-reader .risk-guide summary{font-size:1.04rem;line-height:1.4;padding:15px 0}
+.risk-guide ol{list-style:none;counter-reset:step;margin:15px 0;padding:0}
+.risk-guide li{counter-increment:step;position:relative;padding-left:39px;line-height:1.45;color:#193b65}
+.risk-guide li+li{margin-top:14px}
+.risk-guide li::before{content:counter(step);position:absolute;left:0;top:0;width:27px;height:27px;display:grid;place-items:center;border-radius:50%;color:#115f57;background:#ddf3ef;font-size:.88rem;font-weight:700}
+.reader .reader-main .risk-guide li p{margin-top:3px;font-size:.93rem}
+.risk-guide .refline{border-top:1px solid #dce5f0;margin-top:12px;padding:11px 0 15px}
+.security-reader .text-link+.text-link{display:block;margin-top:12px}
 .service-note{border-left:3px solid #28877c;background:#f0f8f7;border-radius:0 10px 10px 0;padding:12px 15px;margin:11px 0}
 .service-note h4{display:flex;align-items:center;gap:7px;margin:0;color:#115b55;font-size:.96rem}
 .reader .reader-main .service-note p{margin:5px 0 0;color:#294d52;font-size:.9rem;line-height:1.45}
@@ -221,4 +232,19 @@ dialog{background:white;padding:0;width:min(620px,93%);max-height:86dvh;color:va
 }
 @media(max-width:800px){
  .controls-layout:has(#control-review,.methodology) #explanation{order:-1;min-width:0}
+}
+@media(min-width:801px) and (max-width:975px){
+ .bar{gap:15px}
+ .bar nav{gap:16px}
+ .bar nav a{font-size:.9rem}
+ .bar .brand{font-size:1.1rem}
+ .bar .sources{padding:8px 9px}
+}
+@media(max-width:550px){
+ .bar nav{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;min-height:60px}
+ .bar nav a{justify-content:center;text-align:center;text-wrap:balance;line-height:1.3}
+ .security-reader .risk-guide{padding-inline:12px}
+ .risk-guide li{padding-left:32px}
+ .risk-guide li::before{width:24px;height:24px}
+ .duties small{display:inline;margin-left:7px}
 }

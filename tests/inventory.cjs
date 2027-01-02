@@ -262,7 +262,10 @@ assert.equal(kev.assess({...history,q3:'gap'}).code,'gap');
 assert.equal(kev.assess({...history,q3:'records'}).code,'records');
 assert.match(kev.result(history),/45-day deadline could not be tested/);
 assert.doesNotMatch(kev.result(history),/Remediation issue draft|All applicable checks satisfied/);
-assert.equal(kev.assess({...history,exposure:'unknown'}).code,'records');
+// The first question only sets scope. An unknown or stale answer leaves it open.
+assert.equal(kev.assess({...history,exposure:'unknown'}).code,'pending');
+assert.equal(kev.result({...history,exposure:'unknown'}),'');
+group(kev.render(kev.initial()),'review-scope-exposure',['yes','no'],'');
 assert.equal(kev.assess({...history,exposure:'no'}).excluded.length,3);
 assert.equal(kev.assess({...history,exposure:''}).count,0);
 assert.equal(kev.assess({...history,q1:'records',q2:'excluded',q3:'met'}).code,'records');
@@ -284,7 +287,7 @@ for(const exposure of ['','unknown','no','yes'])
       if(q1==='noCases'||q2==='excluded')assert.match(outcome,/I\.A\.3\.b still appl/);
       if(q3==='gap')assert.equal(decision.code,'gap');
     }else{
-      assert.equal(decision.code,exposure==='no'?'excluded':exposure==='unknown'?'records':'pending');
+      assert.equal(decision.code,exposure==='no'?'excluded':'pending');
       assert.deepEqual([...decision.excluded],exposure==='no'?['q1','q2','q3']:[]);
       assert.doesNotMatch(html,/review-q[123]-met|Remediation issue draft|Satisfied \(S\)|Other than satisfied/);
       if(exposure==='no')assert.match(outcome,/KEV confined to an internal component/);
