@@ -4,15 +4,20 @@ const groups=[
  ['System access & logs','I.B.','Section I · Required for covered systems'],
  ['Data risk assessment','I.C','Section I · Required assessment'],
  ['Data safeguards','II.','Section II · Select an effective combination'],
- ['Related DOJ duties','202.','28 CFR Part 202 · Separate DOJ duty']
+ ['28 CFR Part 202','202.','DOJ compliance requirements']
 ];
 const groupOf=c=>groups.find(g=>c.id.startsWith(g[1]));
-const isDOJ=c=>c.id.startsWith('202.');
 const introduction={id:'introduction',title:'Introduction'};
-const findControl=id=>id==='introduction'||id==='verification'?introduction:
+const dojOverview={id:'doj',title:'Overview'};
+const isDOJ=c=>c===dojOverview||c.id.startsWith('202.');
+const tabOf=c=>isDOJ(c)?'doj':'cisa';
+const isOverview=c=>c===introduction||c===dojOverview;
+const findControl=id=>id==='doj'?dojOverview:['cisa','introduction','verification'].includes(id)?introduction:
  controls.find(c=>c.id===(['I.A.1.a','I.A.1.b'].includes(id)?'I.A.1':id));
-const routeId=()=>location.hash==='#cisa'?'introduction':location.hash.slice(1)||document.body.dataset.start;
-let current=findControl(routeId()) || introduction;
+const routeTab=()=>/\/doj\/(?:index\.html)?$/.test(location.pathname)?'doj':'cisa';
+const routeId=()=>location.hash.slice(1)||(window.offlineDSP?document.body.dataset.start:routeTab());
+const reviewPath=c=>window.offlineDSP?'#'+c.id:labPath(tabOf(c))+(isOverview(c)?'':'#'+c.id);
+let current=findControl(routeId()) || (page==='doj'?dojOverview:introduction);
 let example='subscription';
 const reviews=new Map(controls.map(c=>{
  const review=createReview(c);
@@ -30,23 +35,28 @@ const cases={
  unrelated:['Unrelated tool','A staff lunch planner is separate from every covered system and supports no restricted transaction. This provision alone does not put the planner on a CISA allowlist. Check other company policies.']
 };
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-const openGroups=new Set(current===introduction?[]:[groupOf(current)[1]]);
+const openGroups=new Set(isOverview(current)?[]:[groupOf(current)[1]]);
 function match(c,q){
  if(c===introduction)return introText.includes(q);
+ if(c===dojOverview)return 'overview annual duties and retention periods doj compliance 28 cfr part 202'.includes(q);
  const terms=c.id==='I.A.1'?'manual risk-based sampling verification coverage automation omissions walkthrough attestation records confirm it':
   c.id==='I.A.3'?'KEV history No in-scope KEVs in period internet exposure internal-only 45-day deadline':
-  c.id==='I.A.6'?'procurement third-party risk management TPRM hosted app':'';
+  c.id==='I.A.6'?'procurement third-party risk management TPRM hosted app':
+  c.id==='I.C'?'PRAM Privacy Risk Assessment Methodology data map ID.RA-P1 ID.RA-P3 ID.RA-P4 ID.RA-P5':'';
  return JSON.stringify([c,groupOf(c)[0],terms,answers,c.checks.some(k=>k.testing)?'technical testing':'']).toLowerCase().includes(q);
 }
 function menu(){
  const q=$('#query').value.toLowerCase().trim();
- const shown=controls.filter(c=>match(c,q));
- const first=match(introduction,q)?`<a class="intro-item" href="#introduction" ${current===introduction?'aria-current="true"':''}>${icon('book')}Introduction</a>`:'';
- $('#catalogue').innerHTML=first+groups.map(([title,id])=>{
+ const doj=isDOJ(current),start=doj?dojOverview:introduction;
+ const shown=controls.filter(c=>isDOJ(c)===doj&&match(c,q));
+ const first=match(start,q)?`<a class="intro-item" href="#${start.id}" ${current===start?'aria-current="true"':''}>${icon('book')}${start.title}</a>`:'';
+ const item=c=>'<a href="#'+c.id+'" '+(c===current?'aria-current="true"':'')+'><span>'+c.id+'</span>'+esc(c.title)+'</a>';
+ const entries=doj?shown.map(item).join(''):groups.map(([title,id])=>{
  const options=shown.filter(c=>c.id.startsWith(id));if(!options.length)return '';
  return `<details data-id="${id}" ${openGroups.has(id)||q?'open':''}><summary>${title}<span class="count">${options.length}</span>${icon('down')}</summary>
- ${options.map(c=>'<a href="#'+c.id+'" '+(c===current?'aria-current="true"':'')+'><span>'+c.id+'</span>'+esc(c.title)+'</a>').join('')}</details>`;
- }).join('')||'<p class="empty">No matching control. Try “access”, “audit” or a section number.</p>';
+ ${options.map(item).join('')}</details>`;
+ }).join('');
+ $('#catalogue').innerHTML=first+entries||`<p class="empty">No matching requirement. Try “${doj?'audit':'access'}” or a section number.</p>`;
  $$('#catalogue details').forEach(t=>t.addEventListener('toggle',()=>{if(!q&&t.isConnected){if(t.open)openGroups.add(t.dataset.id);else openGroups.delete(t.dataset.id)}}));
 }
 function source(c){
@@ -71,7 +81,8 @@ const applicability=[
  ['Optional recommendation','Check for other obligations. If the measure is genuinely optional, review the risk and document the decision to improve the control or accept the risk.']
 ];
 const saasScope='When does a SaaS arrangement fall in scope?';
-const introText=JSON.stringify([methods,responses,applicability,saasScope,'software as a service provider evidence attestations external systems § 3.2.3.6 Introduction Security verification methodology CISA DOJ NIST SP 800-53A Rev. 5 § 3.2.4 organization-specific controls SP 800-37 verification coverage technical testing walkthrough risk-based sampling risk acceptance issue management does not exist pending full population']).toLowerCase();
+const annualGuide='Annual reviews and log retention';
+const introText=JSON.stringify([methods,responses,applicability,saasScope,annualGuide,'January 2025 software as a service provider evidence attestations external systems § 3.2.3.6 Introduction Security verification methodology CISA NIST SP 800-53A Rev. 5 § 3.2.4 organization-specific controls SP 800-37 verification coverage technical testing walkthrough risk-based sampling risk acceptance issue management does not exist pending full population']).toLowerCase();
 const assessmentGuide='https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-53Ar5.pdf#page=';
 function introductionPanel(){
  const nist=assessmentGuide;
@@ -83,11 +94,11 @@ function introductionPanel(){
    <h2>Security verification methodology</h2>
    <p><strong>CISA’s security requirements define what to verify.</strong> This lab adapts the assessment methods and findings from <strong>NIST SP 800-53A Rev. 5</strong>. Neither DOJ nor CISA requires this particular methodology.</p>
    <p class="small">${link(nist+'40','§ 3.2.4')} explains how to develop assessment procedures for organization-specific controls outside SP 800-53. The lab tailors its questions and suggested evidence to each applicable requirement.</p>
-   <div class="refline"><a href="#I.A.1">Go to I.A.1 · Asset inventory</a></div>
+   <div class="refline"><a href="#I.A.1">Go to I.A.1 · Asset inventory</a> · <a href="#I.C">How to perform the data risk assessment</a></div>
   </div>
   <div class="reader-main">
    <h3>How to gather evidence</h3>
-   <p>Choose the NIST methods that will give you enough evidence for each check. This lab suggests starting with examination. The same review format also covers selected DOJ duties.</p>
+   <p>Choose the NIST methods that will give you enough evidence for each check. This lab suggests starting with examination.</p>
    <dl>${rows(methods)}</dl>
    <p class="method-tip"><strong>During a walkthrough</strong>, listening to an explanation is an interview. Inspecting entries or update history on a shared screen is examination. Reviewing a test report also counts as examination.</p>
    <h3>What to select</h3>
@@ -95,9 +106,13 @@ function introductionPanel(){
    <dl>${rows(responses)}</dl>
    <p>For a record or policy check, missing evidence prompts a request for records. If a technical check is possible, the form asks <strong>What’s missing?</strong> Choose <strong>${followUps.records}</strong> to request missing documentation. Choose <strong>${followUps.testing}</strong> to request a technical check when existing records cannot establish effectiveness.</p>
    <a class="cta" href="#I.A.1">Open I.A.1 · Asset inventory</a>
-   <h3>What DOJ expects</h3>
-   <p>${clause(401,'28 CFR § 202.401')} requires compliance with applicable security requirements for restricted transactions. DOJ’s ${link(dojGuide+'17','Compliance Guide')} recommends regular testing and remediation.</p>
-   <p>The separate independent audit must use a reliable methodology under ${clause(1002,'§ 202.1002(e)(5)')}. DOJ does not prescribe this form or a NIST rating scale. The answer labels, division of work and follow-up actions are local guidance.</p>
+   <h3>How CISA and DOJ fit together</h3>
+   <p>${clause(401,'28 CFR § 202.401')} requires both the CISA security requirements and other applicable DOJ duties for restricted transactions. ${clause(248,'§ 202.248')} incorporates the January 2025 CISA edition. DOJ’s ${link(dojGuide+'17','Compliance Guide')} recommends regular testing and remediation.</p>
+   <p>DOJ does not prescribe this form or a NIST rating scale. The answer labels, division of work and follow-up actions are local guidance. See <a href="${labPath('doj')}" data-tab="doj">DOJ requirements</a> for the independent audit, certifications, records and reporting.</p>
+   <details><summary>${annualGuide}${icon('down')}</summary>
+    <p><strong>CISA reviews.</strong> CISA recommends reviewing the <a href="#I.A.7">incident response plan</a> and <a href="#I.C">internal data risk assessment</a> annually. When using <a href="#II.A">minimization and masking</a>, review the written retention and deletion policy annually as required by II.A.1.</p>
+    <p><strong>CISA logs.</strong> <a href="#I.B.3">I.B.3.a</a> requires secure central storage of collected logs for at least 12 months.</p>
+   </details>
    <details><summary>${saasScope}${icon('down')}</summary>
     <p><strong>Check the arrangement.</strong> A paid software as a service (SaaS) subscription can be a vendor agreement. Assess the subscription separately from any employment or support arrangement. Identify the parties, the data and who could access it without security safeguards. Check exemptions and licenses in the <a href="${window.offlineDSP?'#explorer':'../'}">transaction explorer</a>.</p>
     <p><strong>Identify covered systems.</strong> If a transaction is restricted, identify which systems interact with covered data as part of that transaction, even when the data is encrypted. A hosted application can be in scope through a separate employment agreement even if the subscription itself is unrestricted.</p>
@@ -167,9 +182,42 @@ function referenceNotes(c){
   <div class="refline">${nistLink('SA-9','SA-9 · External services')} · ${nistLink('CA-2(3)','CA-2(3) · External assessments')} · ${link(assessmentGuide+'38','SP 800-53A § 3.2.3.5 · Evidence reuse')} · ${link(assessmentGuide+'39','SP 800-53A § 3.2.3.6 · External systems')}</div>`:''}
  </details>`;
 }
+function dojPanel(){
+ return `<article class="card reader methodology">
+  <div class="reader-top"><div class="eyebrow">28 CFR Part 202</div>
+   <h2>Annual duties and retention periods</h2>
+   <p>Review four obligations under the DOJ Data Security Program. Check which apply to the transaction and the U.S. person involved. Other duties may apply under ${link(cfr,'Part 202')}.</p>
+  </div>
+  <div class="reader-main">
+   <h3>What to check and when</h3>
+   <dl class="duties">
+    <div><dt><a href="#202.1001">Due diligence</a><small>§ 202.1001</small></dt><dd>For restricted transactions, verify data flows and vendors. Each year, have the person responsible for compliance certify the written policies covering the compliance program and implementation of security requirements.</dd></div>
+    <div><dt><a href="#202.1002">Independent audit</a><small>§ 202.1002</small></dt><dd>Arrange an audit for each calendar year with restricted transactions. It covers the preceding 12 months. The auditor delivers the report within 60 days of completion. Keep it for at least 10 years.</dd></div>
+    <div><dt><a href="#202.1101">Transaction records</a><small>§ 202.1101</small></dt><dd>Generally keep records available for at least 10 years after each transaction subject to Part 202. For restricted transactions, also certify the completeness and accuracy of due diligence records annually.</dd></div>
+    <div><dt><a href="#202.1103">Cloud reporting</a><small>§ 202.1103</small></dt><dd>For restricted cloud transactions, check whether a country of concern or covered person owns at least 25% of the U.S. person’s equity, directly or indirectly. Unless federal law prohibits filing, report qualifying transactions as of December 31 by the following March 1.</dd></div>
+   </dl>
+   <p class="method-tip"><strong>How the reviews connect.</strong> The independent audit examines restricted transactions, the compliance program and its implementation, relevant records and the CISA security requirements. The <a href="${reviewPath(findControl('I.C'))}">internal data risk assessment</a> is part of CISA I.C.</p>
+   <h3>Using this review</h3>
+   <p>Choose the conclusion supported by the records. Missing evidence calls for follow-up. A confirmed gap requires remediation. The lab’s findings do not certify compliance or replace an independent audit. The auditor must use a reliable methodology under ${clause(1002,'§ 202.1002(e)(5)')}.</p>
+   <a class="cta" href="#202.1001">Review due diligence and certification</a>
+  </div></article>`;
+}
+function riskGuide(){
+ return `<details class="inv-guide risk-guide" open><summary>How to perform the data risk assessment${icon('down')}</summary>
+   <p>CISA I.C defines what to assess. These steps adapt the NIST Privacy Framework and NIST’s optional Privacy Risk Assessment Methodology (PRAM). DOJ’s Compliance Guide addresses broader program risk.</p>
+   <ol>
+    <li><strong>Map the transaction</strong><p>Start with the parties and data flows identified during due diligence. Trace the covered data from collection to deletion. Include support tools, exports, backups and recovery. Identify who can access each copy.</p></li>
+    <li><strong>Assess disclosure and harm</strong><p>For each access path, consider how likely disclosure is and how the data could be misused. Separately assess how likely harm is, who could be affected and how serious the consequences could be.</p></li>
+    <li><strong>Evaluate the safeguards together</strong><p>Use permissions, data flows or provider assessments to determine whether covered persons or countries of concern could still access identifiable, linkable or unencrypted data, or decrypt it using commonly available technology. Check whether combining datasets could identify someone.</p></li>
+    <li><strong>Explain the mitigation strategy</strong><p>Connect each access path to the safeguards that prevent exposure. For any gap, identify what must change and verify the fix. A low risk rating cannot justify prohibited access.</p></li>
+   </ol>
+   <p><strong>Practical review record.</strong> A short entry per access path can capture the disclosure and harm judgments, safeguards, evidence, unresolved questions and follow-up owner. I.C does not prescribe a template or scoring scale.</p>
+   <div class="refline">${link(cisaPdf+'#page=4','CISA I.C')} · ${link(cisaPdf+'#page=5','CISA II')} · ${link('https://www.justice.gov/opa/media/1396356/dl#page=11','DOJ guide IV.B.1.i, pp. 11–12')} · ${link(faq+'#page=25','DOJ FAQs 65–66')} · ${link('https://nvlpubs.nist.gov/nistpubs/CSWP/NIST.CSWP.01162020.pdf#page=25','NIST ID.RA-P1, P3, P4 and P5')} · ${link('https://www.nist.gov/itl/applied-cybersecurity/privacy-engineering/collaboration-space/privacy-risk-assessment/tools','NIST PRAM worksheets')}</div>
+  </details>`;
+}
 function detail(){
- if(current===introduction){
-  $('#explanation').innerHTML=introductionPanel();
+ if(isOverview(current)){
+  $('#explanation').innerHTML=isDOJ(current)?dojPanel():introductionPanel();
   return;
  }
  const c=current, id=c.id,asset=id==='I.A.1',doj=isDOJ(c),allow=id==='I.A.6';
@@ -188,6 +236,8 @@ function detail(){
   <p>${esc(c.meaning)}</p><div class="refline"><strong>${doj?'DOJ duty':'Requirement'}</strong> ${source(c)}</div></div>
   <div class="reader-main">
    ${scope}
+   ${id==='I.C'?riskGuide():''}
+   ${id==='202.1101'?'<p class="inv-instruction">The <a href="#202.1002">annual independent audit</a> examines relevant transaction records and the CISA security requirements separately under § 202.1002(e)(3)–(4).</p>':''}
    <h3>${doj?'Compliance verification':'Security verification'}</h3>
    ${guidance}
    ${c.saas?`<aside class="service-note" aria-label="SaaS guidance">
@@ -197,27 +247,59 @@ function detail(){
    <div id="control-review"></div>
    <p class="small">Answers stay in this tab until reload. This review does not certify compliance, send requests or file reports.</p>
    ${terms}${worked}${referenceNotes(c)}
-   ${doj?'<button class="text-link" id="more-verify">Verification, certification and audit explained</button>':''}
-   <a class="text-link" href="#introduction">Introduction · Verification methodology</a>
+   ${doj?'<button class="text-link" id="more-verify">Due diligence and audit explained</button><a class="text-link" href="#doj">Overview · Annual duties and retention</a>':'<a class="text-link" href="#introduction">Introduction · Verification methodology</a>'}
   </div></article>`;
  review.bind(state);
  if(doj)$('#more-verify').onclick=()=>{const el=$('#separate-duties');el.open=true;$('summary',el).focus();el.scrollIntoView({block:'start'})};
  if(allow)$('#apply-case').onchange=e=>{example=e.target.value;$('#case-meaning').textContent=cases[example][1]};
 }
 
-function selectControl(c){
- if(!match(c,$('#query').value.toLowerCase().trim()))$('#query').value='';
- current=c;openGroups.clear();if(c!==introduction)openGroups.add(groupOf(c)[1]);
+function renderCatalogue(){
+ const doj=isDOJ(current), title=doj?'DOJ requirements':'CISA requirements';
+ $('#requirements-title').textContent=title;
+ $('#requirements-summary').textContent=doj?'Review due diligence, audits, transaction records and conditional reporting.':'See what CISA requires and how to check each safeguard in practice.';
+ $('#separate-duties').hidden=!doj;
+ $('#control-scope').hidden=doj;
+ $('#query').placeholder=doj?'Find a DOJ requirement':'Find a CISA requirement';
+ document.title=title+' · Data Security Lab';
+ markTab(tabOf(current));
  menu();detail();
- $('#explanation').focus({preventScroll:true});
- if(matchMedia('(max-width: 800px)').matches)$('#explanation').scrollIntoView();else if($('main:not([hidden])').getBoundingClientRect().top<0)$('main:not([hidden])').scrollIntoView();
+}
+function selectControl(c){
+ const switching=tabOf(c)!==tabOf(current);
+ if(switching||!match(c,$('#query').value.toLowerCase().trim()))$('#query').value='';
+ current=c;openGroups.clear();if(!isOverview(c))openGroups.add(groupOf(c)[1]);
+ renderCatalogue();
+ if(switching){
+  $('#requirements-title').tabIndex=-1;
+  $('#requirements-title').focus({preventScroll:true});
+  window.scrollTo(0,0);
+ }else{
+  $('#explanation').focus({preventScroll:true});
+  if(matchMedia('(max-width: 800px)').matches)$('#explanation').scrollIntoView();else if($('main:not([hidden])').getBoundingClientRect().top<0)$('main:not([hidden])').scrollIntoView();
+ }
+}
+function syncReviewRoute(){
+ const c=findControl(routeId());
+ if(!c)return;
+ // Preserve bookmarks from before the DOJ catalogue moved to its own URL.
+ if(routeTab()!==tabOf(c))history.replaceState(null,'',reviewPath(c));
+ if(current!==c)selectControl(c);
 }
 $('#query').addEventListener('input',menu);
 $('#query').addEventListener('keydown',e=>{if(e.key==='Enter')$('#catalogue a')?.click()});
-document.addEventListener('click',e=>{
- const a=e.target.closest('a');if(!a||a.target==='_blank'||!a.hash)return;
- const c=findControl(a.hash.slice(1));if(!c)return;
- e.preventDefault();if(location.hash!==a.hash){try{history.pushState(null,'',a.hash)}catch{location.hash=a.hash}}selectControl(c);
-});
-window.addEventListener('popstate',()=>{if(window.offlineDSP&&!isControlRoute())return;const c=findControl(routeId())||introduction;$('#query').value='';selectControl(c)});
-menu();detail();
+if(!window.offlineDSP){
+ document.addEventListener('click',e=>{
+  if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.altKey||e.shiftKey)return;
+  const a=e.target.closest('a');
+  if(!a||a.target||a.origin!==location.origin)return;
+  const c=findControl(a.dataset.tab||a.hash.slice(1));if(!c)return;
+  e.preventDefault();
+  if(c!==current)history.pushState(null,'',reviewPath(c));
+  selectControl(c);
+ });
+ window.addEventListener('popstate',syncReviewRoute);
+ window.addEventListener('hashchange',syncReviewRoute);
+ syncReviewRoute();
+ renderCatalogue();
+}

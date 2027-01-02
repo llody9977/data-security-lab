@@ -2,8 +2,14 @@
 const $ = (query, root = document) => root.querySelector(query);
 const $$ = (query, root = document) => [...root.querySelectorAll(query)];
 const page = document.body.dataset.page;
-const onCisa = page === 'cisa';
-const base = onCisa ? '../' : './';
+const base = page === 'explorer' ? './' : '../';
+const labPath=tab=>window.offlineDSP?'#'+tab:base+(tab==='explorer'?'':tab+'/');
+function markTab(tab){
+ for(const a of $$('nav a')){
+  if(a.dataset.tab===tab)a.setAttribute('aria-current','page');
+  else a.removeAttribute('aria-current');
+ }
+}
 const paths = {
  vendor:'M3 21V5l11-2v18M14 8h7v13M1 21h22M7 8h3M7 12h3M7 16h3M17 12h1M17 16h1',
  employment:'M15.5 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-2a6 6 0 0 1 6-5h3a6 6 0 0 1 6 5v2',
@@ -76,12 +82,13 @@ const help={
  sources:['Official sources',sourceList.map(([a,b,c])=>'<div class="source">'+link(c,a)+'<p>'+b+'</p></div>').join('')]
 };
 function header(){
- const home=window.offlineDSP?'#explorer':base;
- const cisa=window.offlineDSP?'#cisa':base+'cisa/';
+ const home=labPath('explorer');
+ const tabs=[['explorer','Transaction explorer'],['cisa','CISA requirements'],['doj','DOJ requirements']];
  const logo=window.markURL||base+'mark.svg';
  $('header').innerHTML=`<div class="wrap bar"><a class="brand" href="${home}"><img src="${logo}" alt="" width="34" height="36">Data Security Lab</a>
- <nav aria-label="Lab"><a ${!onCisa?'aria-current="page"':''} href="${home}">Transaction explorer</a><a ${onCisa?'aria-current="page"':''} href="${cisa}">CISA requirements</a></nav>
+ <nav aria-label="Lab">${tabs.map(([id,label])=>`<a data-tab="${id}" href="${labPath(id)}">${label}</a>`).join('')}</nav>
  <button class="sources" data-help="sources">${icon('book')} Sources</button></div>`;
+ markTab(page);
  $('footer').innerHTML=`<div class="wrap foot"><p>For education only. Ask your legal team to assess actual transactions. Use hypothetical facts only.</p><button data-help="sources">Official sources</button></div>`;
  const modal=document.createElement('dialog');
  modal.setAttribute('aria-labelledby','dialog-title');

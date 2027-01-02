@@ -46,10 +46,11 @@ jobs:
       - name: Stage only tested public assets from dist
         run: |
           site="$RUNNER_TEMP/site"
-          mkdir -p "$site/cisa"
+          mkdir -p "$site/cisa" "$site/doj"
           cp dist/{index.html,style.css,mark.svg,diagram.svg,base.js,explorer.js} "$site/"
           cp dist/{lab.wasm,wasm_exec.js,go-LICENSE.txt} "$site/"
           cp dist/cisa/{index.html,controls.js,content.js,verification.js} "$site/cisa/"
+          cp dist/doj/index.html "$site/doj/"
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
